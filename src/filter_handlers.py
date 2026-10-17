@@ -5,10 +5,11 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from access import is_owner
-from filter_storage import load_filters, save_filters
+from filter_storage import load_database_filters, save_database_filters
 from locations import location_options
 from scraper import default_filters
 from categories import category_groups
+import asyncio
 
 
 # /settings
@@ -17,11 +18,14 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("This is a personal bot")
         return
 
-    filters = load_filters()
+    filters = await asyncio.to_thread(
+        load_database_filters,
+        update.effective_user.id,
+    )
 
     regions = filters["regions"]
     location_text = ", ".join(regions) if regions else "All locations"
-   
+
     category_names = {}
 
     for code, group in category_groups.items():
@@ -45,7 +49,7 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     message = (
         f"Locations: {location_text}\n"
-        f"Category codes: {category_text}\n"
+        f"Categories : {category_text}\n"
         f"Minimum pay: €{filters['min_pay']}/hour\n"
         f"Maximum pay: €{filters['max_pay']}/hour\n"
     )
@@ -68,7 +72,10 @@ async def minpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Enter a number, for example: /minpay 10")
         return
 
-    filters = load_filters()
+    filters = await asyncio.to_thread(
+        load_database_filters,
+        update.effective_user.id,
+    )
 
     if min_pay < 0 or min_pay > filters["max_pay"] or not math.isfinite(min_pay):
         await update.message.reply_text(
@@ -78,7 +85,12 @@ async def minpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # update the min pay
     filters["min_pay"] = min_pay
-    save_filters(filters)  # updated dictionary
+
+    await asyncio.to_thread(
+        save_database_filters,
+        update.effective_user.id,
+        filters,
+    )
 
     await update.message.reply_text(f"Minimum pay set to €{min_pay:g}/hour (net).")
 
@@ -99,7 +111,10 @@ async def maxpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Enter a number, for example: /maxpay 100")
         return
 
-    filters = load_filters()
+    filters = await asyncio.to_thread(
+        load_database_filters,
+        update.effective_user.id,
+    )
 
     if max_pay < 0 or max_pay < filters["min_pay"] or not math.isfinite(max_pay):
         await update.message.reply_text(
@@ -109,7 +124,12 @@ async def maxpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # update the min pay
     filters["max_pay"] = max_pay
-    save_filters(filters)  # updated dictionary
+
+    await asyncio.to_thread(
+        save_database_filters,
+        update.effective_user.id,
+        filters,
+    )
 
     await update.message.reply_text(f"Maximal pay set to €{max_pay:g}/hour (net).")
 
@@ -134,9 +154,17 @@ async def location(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"Unknown location.\nAvailable: {choices}")
         return
 
-    filters = load_filters()
+    filters = await asyncio.to_thread(
+        load_database_filters,
+        update.effective_user.id,
+    )
     filters["regions"] = location_options[choice].copy()
-    save_filters(filters)
+
+    await asyncio.to_thread(
+        save_database_filters,
+        update.effective_user.id,
+        filters,
+    )
 
     await update.message.reply_text(f"Location set to: {choice}. Use /jobs to search.")
 
@@ -154,7 +182,11 @@ async def resetfilters(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # get the default filters
     filters = copy.deepcopy(default_filters)
 
-    save_filters(filters)
+    await asyncio.to_thread(
+        save_database_filters,
+        update.effective_user.id,
+        filters,
+    )
 
     await update.message.reply_text(
         "Filters reset to default. Use /settings to view them "

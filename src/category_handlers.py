@@ -3,7 +3,8 @@ from telegram.ext import ContextTypes
 
 from categories import category_groups
 from access import is_owner
-from filter_storage import load_filters, save_filters
+from filter_storage import load_database_filters, save_database_filters
+import asyncio
 
 
 # /categories update
@@ -121,9 +122,18 @@ async def select_category(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await query.answer()
 
-    filters = load_filters()
+    filters = await asyncio.to_thread(
+        load_database_filters,
+        update.effective_user.id,
+    )
+
     filters["categories"] = selected_codes
-    save_filters(filters)
+
+    await asyncio.to_thread(
+        save_database_filters,
+        update.effective_user.id,
+        filters,
+    )
 
     await query.edit_message_text(
         f"Shranjena izbira: {selected_name}\nZa iskanje uporabi /jobs.",

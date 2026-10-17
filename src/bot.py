@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 from telegram.error import TelegramError
 from categories import category_groups
 from access import is_owner
-from filter_storage import load_filters
+from filter_storage import load_database_filters
 from category_handlers import categories, category_callback, select_category
 from locations import location_options
 from filter_handlers import settings, minpay, maxpay, location, resetfilters
@@ -77,7 +77,10 @@ async def jobs(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await update.message.reply_text("Looking for jobs...")
 
-    filters = load_filters()
+    filters = await asyncio.to_thread(
+        load_database_filters,
+        update.effective_user.id,
+    )
     search_url = build_search_url(filters)
 
     # eror handling
