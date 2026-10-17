@@ -21,6 +21,7 @@ from filter_storage import load_database_filters
 from category_handlers import categories, category_callback, select_category
 from locations import location_options
 from filter_handlers import settings, minpay, maxpay, location, resetfilters
+from subscription_storage import set_alerts_enabled
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
@@ -102,64 +103,32 @@ async def jobs(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # /subscribe - for scheduling
 async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
-
     if not is_owner(update):
-        await update.message.reply_text("This is a personal bot")
+        await update.message.reply_text("This is a personal bot.")
         return
 
-    chat_id = update.effective_chat.id
+    await asyncio.to_thread(
+        set_alerts_enabled,
+        update.effective_user.id,
+        True,
+    )
 
-    # preserve history
-    state = load_state()
-
-    if state.get("chat_id") == chat_id:
-        if state.get("enabled", True):
-            await update.message.reply_text("You're already subscribed.")
-            return
-
-        state["enabled"] = True
-        save_state(state)
-        await update.message.reply_text("Daily alerts are enabled.")
-        return
-
-    # eror handling
-    try:
-        ads = await asyncio.to_thread(fetch_student_jobs)
-    except requests.RequestException:
-        await update.message.reply_text(
-            "Could not fetch the jobs, please try again later"
-        )
-        return
-
-    # to keep track
-    seen_links = []
-
-    for advert in ads:
-        seen_links.append(advert["link"])
-
-    state = {"chat_id": chat_id, "seen_links": seen_links, "enabled": True}
-    save_state(state)
-
-    await update.message.reply_text(f"Chat ID: {chat_id}")
+    await update.message.reply_text("Subscription enabled in the database.")
 
 
-# /unsubscribe
+# unsubscribe
 async def unsubscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
-
     if not is_owner(update):
-        await update.message.reply_text("This is a personal bot")
+        await update.message.reply_text("This is a personal bot.")
         return
 
-    chat_id = update.effective_chat.id
-    state = load_state()
+    await asyncio.to_thread(
+        set_alerts_enabled,
+        update.effective_user.id,
+        False,
+    )
 
-    if state.get("chat_id") != chat_id:
-        await update.message.reply_text("You are not subscribed")
-        return
-
-    state["enabled"] = False
-    save_state(state)
-    await update.message.reply_text("Daily alerts are disabled")
+    await update.message.reply_text("Subscription disabled in the database.")
 
 
 def load_state():
