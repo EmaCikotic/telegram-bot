@@ -2,5 +2,6 @@
 data/subscriptions.json
 data/job-history.json
 data/filters.json
+data/github-job-history.json
 .venv/
 src/__pycache__/
