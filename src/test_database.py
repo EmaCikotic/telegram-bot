@@ -1,6 +1,6 @@
 from database import get_database
 import os
-from filter_storage import load_database_filters, save_database_filters
+from history_storage import load_seen_job_ids
 
 
 database = get_database()
@@ -13,20 +13,6 @@ if not owner_user_id:
 
 owner_user_id = int(owner_user_id)
 
-filters = load_database_filters(owner_user_id)
+seen_ids = load_seen_job_ids(owner_user_id, "studentski-servis")
 
-
-original_min_pay = filters["min_pay"]
-filters["min_pay"] = 10
-
-
-try:
-    save_database_filters(owner_user_id, filters)
-    updated = load_database_filters(owner_user_id)
-    print("Updated minimum:", updated["min_pay"])
-finally:
-    filters["min_pay"] = original_min_pay
-    save_database_filters(owner_user_id, filters)
-
-# print("Database connection successful.")
-# print("Rows returned:", len(result.data))
+print(len(seen_ids))

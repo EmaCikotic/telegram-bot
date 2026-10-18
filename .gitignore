@@ -1,7 +1,4 @@
 .env
-data/subscriptions.json
-data/job-history.json
-data/filters.json
-data/github-job-history.json
+data/*
 .venv/
 src/__pycache__/
