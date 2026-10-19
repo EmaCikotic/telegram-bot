@@ -25,7 +25,7 @@ def load_filters():
     return filters
 
 
-def save_filters(filters):
+#def save_filters(filters):
     filter_json = json.dumps(filters, indent=2)
 
     FILTERS_FILE.write_text(filter_json, encoding="utf-8")

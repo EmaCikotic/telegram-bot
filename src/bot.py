@@ -10,7 +10,6 @@ from telegram.ext import (
 from scraper import fetch_student_jobs, default_filters, build_search_url
 import asyncio
 import requests
-import json
 from pathlib import Path
 from datetime import time
 from zoneinfo import ZoneInfo
@@ -28,12 +27,12 @@ from urllib.parse import urlsplit, parse_qs
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
-STATE_FILE = (
-    PROJECT_ROOT / "data" / "subscriptions.json"
-)  # points to the json file inside data
+#STATE_FILE = (
+#    PROJECT_ROOT / "data" / "subscriptions.json"
+#)  # points to the json file inside data
 
 
-STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+#STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 
 load_dotenv()
@@ -58,9 +57,9 @@ def format_job(advert):
     return message
 
 
-def save_state(state):
-    state_text = json.dumps(state, indent=2)
-    STATE_FILE.write_text(state_text, encoding="utf-8")
+#def save_state(state):
+#    state_text = json.dumps(state, indent=2)
+#    STATE_FILE.write_text(state_text, encoding="utf-8")
 
 
 # /start
@@ -134,20 +133,19 @@ async def unsubscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Subscription disabled in the database.")
 
 
-def load_state():
-    if not STATE_FILE.exists():
-        return {}
-    else:
-        state_text = STATE_FILE.read_text(encoding="utf-8")
+#def load_state():
+#    if not STATE_FILE.exists():
+#        return {}
+#    else:
+#        state_text = STATE_FILE.read_text(encoding="utf-8")
 
-        try:
-            state = json.loads(state_text)  # turn into dictionary
-        except json.JSONDecodeError:
-            raise RuntimeError(
-                "Subscription file contains invalid JSON. Fix it before continuing"
-            )
-
-    return state
+#       try:           state = json.loads(state_text)  # turn into dictionary
+#        except json.JSONDecodeError:
+#            raise RuntimeError(
+#                "Subscription file contains invalid JSON. Fix it before continuing"
+#            )
+#
+ #   return state
 
 
 async def send_new_jobs(bot):
