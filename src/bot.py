@@ -238,10 +238,10 @@ def main():
     )
 
     # send daily
-    app.job_queue.run_daily(
-        callback=send_daily_jobs,
-        time=time(hour=12, minute=0, tzinfo=ZoneInfo("Europe/Ljubljana")),
-    )
+    #app.job_queue.run_daily(
+    #    callback=send_daily_jobs,
+    #    time=time(hour=12, minute=0, tzinfo=ZoneInfo("Europe/Ljubljana")),
+    #)
 
     # test
     # app.job_queue.run_once(send_daily_jobs, when=10)
