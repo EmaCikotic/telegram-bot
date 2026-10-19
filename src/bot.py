@@ -22,6 +22,9 @@ from category_handlers import categories, category_callback, select_category
 from locations import location_options
 from filter_handlers import settings, minpay, maxpay, location, resetfilters
 from subscription_storage import set_alerts_enabled
+from history_storage import load_seen_job_ids, save_sent_job
+from subscription_storage import load_active_subscriptions
+from urllib.parse import urlsplit, parse_qs
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
@@ -148,52 +151,55 @@ def load_state():
 
 
 async def send_new_jobs(bot):
-    state = load_state()
+    subscriptions = await asyncio.to_thread(load_active_subscriptions)
 
-    if not state:
-        return
+    for subscription in subscriptions:
+        await send_jobs_to_user(
+            bot,
+            subscription["telegram_user_id"],
+            subscription["chat_id"],
+        )
 
-    if not state.get("enabled", True):
-        return
 
-    chat_id = state["chat_id"]
-    seen_links = set(state["seen_links"])
+async def send_jobs_to_user(bot, user_id, chat_id):
+    source = "studentski-servis"
+
+    filters = await asyncio.to_thread(load_database_filters, user_id)
+    search_url = build_search_url(filters)
+
+    seen_ids = await asyncio.to_thread(load_seen_job_ids, user_id, source)
 
     try:
-        ads = await asyncio.to_thread(fetch_student_jobs)
+        ads = await asyncio.to_thread(fetch_student_jobs, search_url)
     except requests.RequestException:
         print("Could not fetch jobs.")
-
         return
 
     new_jobs_count = 0
 
     for advert in ads:
         link = advert["link"]
+        job_id = parse_qs(urlsplit(link).query)["kljb"][0]
 
-        if link in seen_links:
+        if job_id in seen_ids:
             continue
 
         new_jobs_count += 1
-
-        print("Sending new job:", link)
         message = format_job(advert)
 
         try:
             await bot.send_message(chat_id=chat_id, text=message)
         except TelegramError as error:
-            print(f"the failed link: {link}, error: {error}")
+            print(f"Failed to send {link}: {error}")
             continue
 
-        seen_links.add(link)
-
-        # save the updated history
-        state["seen_links"] = list(seen_links)
-        save_state(state)
+        await asyncio.to_thread(save_sent_job, user_id, source, job_id, link)
+        seen_ids.add(job_id)
 
     if new_jobs_count == 0:
         await bot.send_message(
-            chat_id=chat_id, text="Daily check complete: no new jobs found."
+            chat_id=chat_id,
+            text="Daily check complete: no new jobs found.",
         )
 
 

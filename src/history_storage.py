@@ -1,6 +1,8 @@
 from database import get_database
+from datetime import datetime, timezone
 
 
+# reading db
 def load_seen_job_ids(user_id, source):
     database = get_database()
 
@@ -18,3 +20,28 @@ def load_seen_job_ids(user_id, source):
         seen_ids.add(row["source_job_id"])
 
     return seen_ids
+
+
+# saving to db
+
+
+def save_sent_job(user_id, source, job_id, job_url):
+    database = get_database()
+
+    row = {
+        "telegram_user_id": user_id,
+        "source": source,
+        "source_job_id": job_id,
+        "job_url": job_url,
+        "sent_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    (
+        database.table("seen_jobs")
+        .upsert(
+            row,
+            on_conflict="telegram_user_id,source,source_job_id",
+            ignore_duplicates=True,
+        )
+        .execute()
+    )
