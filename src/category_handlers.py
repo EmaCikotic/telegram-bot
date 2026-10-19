@@ -2,15 +2,14 @@ from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 
 from categories import category_groups
-from access import is_owner
+from access import  require_registered_user
 from filter_storage import load_database_filters, save_database_filters
 import asyncio
 
 
 # /categories update
 async def categories(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_owner(update):
-        await update.message.reply_text("This is a personal bot.")
+    if not await require_registered_user(update):
         return
 
     keyboard = []
@@ -33,8 +32,7 @@ async def categories(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def category_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
 
-    if not is_owner(update):
-        await query.answer("This is a personal bot.", show_alert=True)
+    if not await require_registered_user(update):
         return
 
     await query.answer()
@@ -95,8 +93,7 @@ async def category_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def select_category(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
 
-    if not is_owner(update):
-        await query.answer("This is a personal bot.", show_alert=True)
+    if not await require_registered_user(update):
         return
 
     parts = query.data.split(":")

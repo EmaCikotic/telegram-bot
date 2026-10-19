@@ -3,19 +3,18 @@ import math
 
 from telegram import Update
 from telegram.ext import ContextTypes
-
-from access import is_owner
+from access import is_registered_user
 from filter_storage import load_database_filters, save_database_filters
 from locations import location_options
 from scraper import default_filters
 from categories import category_groups
 import asyncio
+from access import require_registered_user
 
 
 # /settings
 async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_owner(update):
-        await update.message.reply_text("This is a personal bot")
+    if not await require_registered_user(update):
         return
 
     filters = await asyncio.to_thread(
@@ -58,8 +57,7 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # /minpay update
 async def minpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_owner(update):
-        await update.message.reply_text("This is a personal bot")
+    if not await require_registered_user(update):
         return
 
     if len(context.args) != 1:
@@ -97,8 +95,7 @@ async def minpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # /maxpay update
 async def maxpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_owner(update):
-        await update.message.reply_text("This is a personal bot")
+    if not await require_registered_user(update):
         return
 
     if len(context.args) != 1:
@@ -136,8 +133,7 @@ async def maxpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # /location update
 async def location(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_owner(update):
-        await update.message.reply_text("This is a personal bot.")
+    if not await require_registered_user(update):
         return
 
     choices = ", ".join(location_options)
@@ -171,8 +167,7 @@ async def location(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # /resetfilters
 async def resetfilters(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_owner(update):
-        await update.message.reply_text("This is a personal bot")
+    if not await require_registered_user(update):
         return
 
     if len(context.args) != 0:

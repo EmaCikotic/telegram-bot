@@ -45,3 +45,30 @@ def save_sent_job(user_id, source, job_id, job_url):
         )
         .execute()
     )
+
+
+def save_initial_history(user_id, source, jobs):
+    if not jobs:
+        return
+
+    database = get_database()
+
+    rows = [
+        {
+            "telegram_user_id": user_id,
+            "source": source,
+            "source_job_id": job_id,
+            "job_url": job_url,
+        }
+        for job_id, job_url in jobs
+    ]
+
+    (
+        database.table("seen_jobs")
+        .upsert(
+            rows,
+            on_conflict="telegram_user_id,source,source_job_id",
+            ignore_duplicates=True,
+        )
+        .execute()
+    )

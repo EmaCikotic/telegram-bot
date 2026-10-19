@@ -15,7 +15,7 @@ from datetime import time
 from zoneinfo import ZoneInfo
 from telegram.error import TelegramError
 from categories import category_groups
-from access import is_owner
+from access import require_registered_user
 from filter_storage import load_database_filters
 from category_handlers import categories, category_callback, select_category
 from locations import location_options
@@ -24,7 +24,14 @@ from subscription_storage import set_alerts_enabled
 from history_storage import load_seen_job_ids, save_sent_job
 from subscription_storage import load_active_subscriptions
 from urllib.parse import urlsplit, parse_qs
-
+from user_storage import register_user
+from access import is_registered_user
+from subscription_storage import (
+    is_history_initialized,
+    complete_subscription_setup,
+)
+from history_storage import save_initial_history
+import logging
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
 # STATE_FILE = (
@@ -64,18 +71,28 @@ def format_job(advert):
 
 # /start
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_owner(update):
-        await update.message.reply_text("This is a personal bot")
+    if update.effective_chat.type != "private":
+        await update.effective_message.reply_text(
+            "Please message me in a private chat to use the bot."
+        )
         return
 
-    await update.message.reply_text("The bot is working")
+    await asyncio.to_thread(
+        register_user,
+        update.effective_user.id,
+        update.effective_chat.id,
+    )
+
+    await update.effective_message.reply_text(
+        "Welcome! Use /settings to view your filters, "
+        "/jobs to find jobs, and /subscribe to enable daily alerts."
+    )
 
 
 # /jobs
 async def jobs(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
-    if not is_owner(update):
-        await update.message.reply_text("This is a personal bot")
+    if not await require_registered_user(update):
         return
 
     await update.message.reply_text("Looking for jobs...")
@@ -105,23 +122,53 @@ async def jobs(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # /subscribe - for scheduling
 async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_owner(update):
-        await update.message.reply_text("This is a personal bot.")
+    if not await require_registered_user(update):
         return
 
-    await asyncio.to_thread(
-        set_alerts_enabled,
-        update.effective_user.id,
-        True,
-    )
+    user_id = update.effective_user.id
 
-    await update.message.reply_text("Subscription enabled in the database.")
+    initialized = await asyncio.to_thread(is_history_initialized, user_id)
+
+    if initialized:
+        await asyncio.to_thread(set_alerts_enabled, user_id, True)
+    else:
+        await update.message.reply_text(
+            "Preparing your alerts. This may take a moment."
+        )
+
+        try:
+            filters = await asyncio.to_thread(load_database_filters, user_id)
+            search_url = build_search_url(filters)
+            ads = await asyncio.to_thread(fetch_student_jobs, search_url)
+
+            jobs = [
+                (
+                    parse_qs(urlsplit(advert["link"]).query)["kljb"][0],
+                    advert["link"],
+                )
+                for advert in ads
+            ]
+
+            await asyncio.to_thread(
+                save_initial_history,
+                user_id,
+                "studentski-servis",
+                jobs,
+            )
+            await asyncio.to_thread(complete_subscription_setup, user_id)
+        except Exception:
+            logging.exception("Subscription setup failed")
+            await update.message.reply_text(
+                "Could not prepare alerts. Please try /subscribe again later."
+            )
+            return
+
+    await update.message.reply_text("Daily alerts enabled.")
 
 
 # unsubscribe
 async def unsubscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_owner(update):
-        await update.message.reply_text("This is a personal bot.")
+    if not await require_registered_user(update):
         return
 
     await asyncio.to_thread(
@@ -152,11 +199,16 @@ async def send_new_jobs(bot):
     subscriptions = await asyncio.to_thread(load_active_subscriptions)
 
     for subscription in subscriptions:
-        await send_jobs_to_user(
-            bot,
-            subscription["telegram_user_id"],
-            subscription["chat_id"],
-        )
+        user_id = subscription["telegram_user_id"]
+
+        try:
+            await send_jobs_to_user(
+                bot,
+                user_id,
+                subscription["chat_id"],
+            )
+        except Exception:
+            logging.exception("Daily alerts failed for user %s", user_id)
 
 
 async def send_jobs_to_user(bot, user_id, chat_id):
