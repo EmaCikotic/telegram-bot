@@ -27,12 +27,12 @@ from urllib.parse import urlsplit, parse_qs
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
-#STATE_FILE = (
+# STATE_FILE = (
 #    PROJECT_ROOT / "data" / "subscriptions.json"
-#)  # points to the json file inside data
+# )  # points to the json file inside data
 
 
-#STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+# STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
 
 
 load_dotenv()
@@ -57,7 +57,7 @@ def format_job(advert):
     return message
 
 
-#def save_state(state):
+# def save_state(state):
 #    state_text = json.dumps(state, indent=2)
 #    STATE_FILE.write_text(state_text, encoding="utf-8")
 
@@ -133,7 +133,7 @@ async def unsubscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Subscription disabled in the database.")
 
 
-#def load_state():
+# def load_state():
 #    if not STATE_FILE.exists():
 #        return {}
 #    else:
@@ -145,7 +145,7 @@ async def unsubscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
 #                "Subscription file contains invalid JSON. Fix it before continuing"
 #            )
 #
- #   return state
+#   return state
 
 
 async def send_new_jobs(bot):
@@ -238,16 +238,32 @@ def main():
     )
 
     # send daily
-    #app.job_queue.run_daily(
+    # app.job_queue.run_daily(
     #    callback=send_daily_jobs,
     #    time=time(hour=12, minute=0, tzinfo=ZoneInfo("Europe/Ljubljana")),
-    #)
+    # )
 
     # test
     # app.job_queue.run_once(send_daily_jobs, when=10)
 
-    print("Bot is listening send  /start in Telegram.")
-    app.run_polling()
+    webhook_url = os.getenv("RENDER_EXTERNAL_URL") or os.getenv("WEBHOOK_URL")
+
+    if webhook_url:
+        webhook_secret = os.getenv("WEBHOOK_SECRET")
+
+        if not webhook_secret:
+            raise SystemExit("Missing WEBHOOK_SECRET.")
+
+        app.run_webhook(
+            listen="0.0.0.0",
+            port=int(os.getenv("PORT", "10000")),
+            url_path="telegram",
+            webhook_url=f"{webhook_url.rstrip('/')}/telegram",
+            secret_token=webhook_secret,
+        )
+    else:
+        print("Bot is listening. Send /start in Telegram.")
+        app.run_polling()
 
 
 if __name__ == "__main__":
