@@ -4,7 +4,7 @@ from mjob_locations import build_mjob_location_params
 from locations import location_options
 
 
-def fetch_mjob_jobs(location_params=None):
+def fetch_mjob_jobs(location_params=None, category_params=None):
     all_jobs = []
     seen_ids = set()
     page = 1
@@ -14,6 +14,12 @@ def fetch_mjob_jobs(location_params=None):
             "limit": 18,
             "page": page,
         }
+
+        if location_params:
+            params.update(location_params)
+
+        if category_params:
+            params.update(category_params)
 
         if location_params:
             params.update(location_params)

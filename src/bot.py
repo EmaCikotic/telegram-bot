@@ -32,6 +32,7 @@ from subscription_storage import (
 )
 from history_storage import save_initial_history
 import logging
+from job_search import search_job_sources
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
 # STATE_FILE = (
@@ -52,16 +53,26 @@ else:
     raise SystemExit("Missing TELEGRAM_BOT_TOKEN. Add it to your .env file.")
 
 
-# helper functions
+# helper function
 def format_job(advert):
-    message = (
+    source_names = {
+        "mjob": "Mjob",
+        "studentski-servis": "e-Študentski Servis",
+        # more will be added
+    }
+    source = source_names.get(
+        advert.get("source", "studentski-servis"),
+        "Unknown source",
+    )
+
+    return (
+        f"Source: {source}\n"
         f"Title: {advert['title']}\n"
         f"Company: {advert['company']}\n"
         f"Location: {advert['location']}\n"
         f"Pay: {advert['pay']}\n"
         f"Link: {advert['link']}"
     )
-    return message
 
 
 # def save_state(state):
@@ -91,33 +102,25 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # /jobs
 async def jobs(update: Update, context: ContextTypes.DEFAULT_TYPE):
-
     if not await require_registered_user(update):
         return
 
-    await update.message.reply_text("Looking for jobs...")
+    await update.message.reply_text("Looking for jobs on both sources...")
 
     filters = await asyncio.to_thread(
         load_database_filters,
         update.effective_user.id,
     )
-    search_url = build_search_url(filters)
 
-    # eror handling
-    try:
-        ads = await asyncio.to_thread(fetch_student_jobs, search_url)
-    except requests.RequestException:
-        await update.message.reply_text(
-            "Could not fetch the jobs, please try again later"
-        )
-        return
+    ads, warnings = await search_job_sources(filters)
 
-    number_of_ads = len(ads)
-    await update.message.reply_text(f"Found {number_of_ads} jobs")
-    # send all found jobs
+    for warning in warnings:
+        await update.message.reply_text(warning)
+
+    await update.message.reply_text(f"Found {len(ads)} matching listings.")
+
     for advert in ads:
-        message = format_job(advert)
-        await update.message.reply_text(message)
+        await update.message.reply_text(format_job(advert))
 
 
 # /subscribe - for scheduling

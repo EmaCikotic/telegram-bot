@@ -1,0 +1,71 @@
+"""Search both student-job sources using one user's saved filters."""
+
+import asyncio
+import logging
+from urllib.parse import parse_qs, urlsplit
+
+from mjob_categories import get_mjob_category_ids, matches_mjob_category
+from mjob_locations import build_mjob_location_params
+from mjob_scraper import fetch_mjob_jobs, matches_mjob_pay, normalize_mjob_job
+from scraper import build_search_url, fetch_student_jobs
+
+
+def search_studentski_servis(filters):
+    ads = fetch_student_jobs(build_search_url(filters))
+    return [
+        {
+            **advert,
+            "source": "studentski-servis",
+            "source_job_id": parse_qs(urlsplit(advert["link"]).query)["kljb"][0],
+        }
+        for advert in ads
+    ]
+
+
+def search_mjob(filters):
+    # Validate categories before requesting pages. Unsupported individual
+    # categories must not turn into an unrestricted Mjob search.
+    selected_ids = get_mjob_category_ids(filters["categories"])
+    location_params = build_mjob_location_params(filters["regions"])
+    jobs = fetch_mjob_jobs(location_params=location_params)
+
+    return [
+        normalize_mjob_job(job)
+        for job in jobs
+        if job.get("active", True)
+        and matches_mjob_category(job, selected_ids)
+        and matches_mjob_pay(job, filters["min_pay"], filters["max_pay"])
+    ]
+
+
+async def search_job_sources(filters):
+    """Return (adverts, warnings), retaining results if one source fails.
+
+    This performs searches only: no messages or history changes.
+    Both requests run in threads so Telegram's event loop stays responsive.
+    """
+    sources = [
+        ("e-Studentski Servis", search_studentski_servis),
+        ("Mjob", search_mjob),
+    ]
+    results = await asyncio.gather(
+        *(asyncio.to_thread(search, filters) for _, search in sources),
+        return_exceptions=True,
+    )
+
+    adverts = []
+    warnings = []
+    for (name, _), result in zip(sources, results):
+        if isinstance(result, Exception):
+            logging.error("%s search failed: %s", name, result)
+            if name == "Mjob" and isinstance(result, ValueError):
+                warnings.append(
+                    f"Mjob results are unavailable for these filters: {result}"
+                )
+            else:
+                warnings.append(f"Could not fetch {name} jobs. Try again later.")
+            continue
+
+        adverts.extend(result)
+
+    return adverts, warnings
