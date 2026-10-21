@@ -1,17 +1,18 @@
 # Telegram Job Bot
 
-A personal Python bot that finds student jobs on e-Študentski Servis and sends them through Telegram. The default search targets IT jobs.
+A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. Each user has their own filters, subscription, and job history. The default search targets IT jobs.
 
 ## Features
 
-- `/start` — check that the bot works
-- `/jobs` — fetch matching jobs across result pages
+- `/start` — register and create default filters
+- `/jobs` — search both job sources using saved filters
 - `/subscribe` — enable daily alerts
 - `/unsubscribe` — pause alerts without losing history
-- Editable pay, location, and category filters
-- Shared settings, subscriptions, and job history stored in Supabase
+- Editable net hourly pay, location, and category filters
+- Personal settings and history stored in Supabase
 - Daily alerts skip previously recorded listings
-- Commands restricted to the owner
+- Private-chat access for registered users
+- Interactive bot hosted on Render
 
 ## Search filters
 
@@ -23,9 +24,31 @@ A personal Python bot that finds student jobs on e-Študentski Servis and sends 
 - `/categories` — choose a category or subcategory using Slovenian buttons
 - `/resetfilters` — restore defaults
 
-Filters are saved in Supabase and used by both `/jobs` and daily alerts, including runs through GitHub Actions.
+Filters are saved separately for each user and used by both `/jobs` and daily alerts.
 
-Category selection replaces the previous selection. You can choose one whole group or one subcategory at a time.
+Category selection replaces the previous selection. Users can select one whole group or one subcategory at a time.
+
+### Differences between sources
+
+The sources use different category catalogues and geographic boundaries. Mjob uses curated mappings from the bot's existing filter options.
+
+- Category and location matches are approximate.
+- Unsupported individual Mjob categories are reported rather than searched without restrictions.
+- Whole categories include their mapped Mjob subcategories.
+- Town-based location filters can miss adverts labelled only with a broad region.
+- Mjob pay ranges match when they overlap the selected range.
+- Listings with unspecified pay are retained.
+- The same vacancy published on both services may appear twice.
+
+## How to use
+
+Open the bot in a private Telegram chat and send `/start`.
+
+Set your filters, then use `/jobs` for an immediate search or `/subscribe` for daily alerts.
+
+On initial subscription setup, current matching listings are recorded without being sent. Later checks send newly found listings. Re-subscribing preserves existing history.
+
+When a new source is introduced, its first successful check creates a separate starting history for each user.
 
 ## Project structure
 
@@ -33,26 +56,31 @@ Category selection replaces the previous selection. You can choose one whole gro
 telegram-bot/
 ├── .github/
 │   └── workflows/
-│       └── daily-jobs.yml      # GitHub Actions workflow
-├── data/                      # Legacy files and migration inputs; ignored by Git
+│       └── daily-jobs.yml       # Daily alert workflow
+├── data/                       # Legacy files and migration inputs; ignored by Git
 ├── src/
-│   ├── bot.py                 # Bot startup, subscriptions, and job sending
-│   ├── access.py              # Owner checks
-│   ├── categories.py          # Slovenian category catalogue
-│   ├── category_handlers.py   # Category buttons and selection
-│   ├── filter_handlers.py     # Settings and filter commands
-│   ├── filter_storage.py      # Database filters and legacy migration reader
-│   ├── subscription_storage.py # Database subscriptions
-│   ├── history_storage.py     # Database job history
-│   ├── database.py            # Supabase connection
-│   ├── locations.py           # Location options
-│   ├── scraper.py             # Search URL builder and job scraper
-│   ├── daily_jobs.py          # Standalone daily runner
-│   ├── extract_categories.py  # Refresh the category catalogue
-│   ├── add_user.py            # Initial user setup
-│   ├── migrate_filters.py     # Import legacy filters
-│   └── migrate_history.py     # Import legacy job history
-├── .env                       # Local credentials; ignored by Git
+│   ├── bot.py                  # Startup, commands, subscriptions, and sending
+│   ├── access.py               # Private-chat and registration checks
+│   ├── user_storage.py         # User registration and default filters
+│   ├── database.py             # Supabase connection
+│   ├── categories.py           # Original Slovenian category catalogue
+│   ├── category_handlers.py    # Category buttons and selection
+│   ├── filter_handlers.py      # Settings and filter commands
+│   ├── filter_storage.py       # Database filters and legacy migration reader
+│   ├── subscription_storage.py # Subscription status
+│   ├── history_storage.py      # Job history and source initialization
+│   ├── locations.py            # Location options
+│   ├── job_search.py           # Searches and combines both sources
+│   ├── scraper.py              # e-Študentski Servis scraper
+│   ├── mjob_scraper.py         # Mjob fetching, normalization, and pay filtering
+│   ├── mjob_categories.py      # Mjob category mappings
+│   ├── mjob_locations.py       # Mjob location mappings
+│   ├── daily_jobs.py           # Standalone daily runner
+│   ├── extract_categories.py   # Refresh the original category catalogue
+│   ├── add_user.py             # Legacy user setup script
+│   ├── migrate_filters.py      # Import legacy filters
+│   └── migrate_history.py      # Import legacy job history
+├── .env                        # Local credentials; ignored by Git
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -70,20 +98,22 @@ Create a `.env` file:
 
 ```text
 TELEGRAM_BOT_TOKEN=your_token
-OWNER_USER_ID=your_user_id
 SUPABASE_URL=your_project_url
 SUPABASE_SECRET_KEY=your_secret_key
 ```
 
-The initial user setup script also requires:
+Legacy setup scripts may also require `OWNER_USER_ID` and `TELEGRAM_CHAT_ID`. Normal user registration happens through `/start`.
 
-```text
-TELEGRAM_CHAT_ID=your_chat_id
-```
+Supabase requires these tables:
 
-Supabase requires the `bot_users`, `user_filters`, and `seen_jobs` tables, with the appropriate permissions for the backend service role. The owner must have a user row and saved filters before using the bot.
+- `bot_users` — user IDs, chat IDs, subscription status, and initial setup flag
+- `user_filters` — each user's saved filters
+- `seen_jobs` — history identified by user, source, and job ID
+- `user_source_state` — per-user source initialization markers
 
-Keep `.env`, secret keys, and files containing personal data out of Git.
+Enable Row Level Security and grant the backend service role the permissions required by the storage functions.
+
+Keep `.env`, secret keys, and files containing personal data out of Git. The Supabase secret key is for backend use only.
 
 ## Run locally
 
@@ -93,36 +123,81 @@ Start the interactive bot:
 python src/bot.py
 ```
 
-Run one job-alert check:
+Without a hosted webhook URL, the bot uses polling.
+
+Do not run local polling alongside the hosted bot. Local polling can remove the Telegram webhook; restart or redeploy the hosted service afterward to restore it.
+
+Run one real alert check:
 
 ```bash
 python src/daily_jobs.py
 ```
 
-The daily runner checks enabled subscriptions, loads each user's filters and history, and sends matching new listings. Successfully sent listings are recorded in Supabase.
+This checks all enabled subscriptions and can send Telegram messages. Avoid overlapping it with the scheduled run.
 
-If no new jobs are found, the bot sends a confirmation.
+## Render hosting
+
+The interactive bot runs as a Render web service.
+
+- Build command: `pip install -r requirements.txt`
+- Start command: `python src/bot.py`
+
+Configure these environment variables:
+
+- `TELEGRAM_BOT_TOKEN`
+- `SUPABASE_URL`
+- `SUPABASE_SECRET_KEY`
+- `WEBHOOK_SECRET` — a private random value
+
+Render provides `RENDER_EXTERNAL_URL` and `PORT`. The bot uses them to start its webhook server. `WEBHOOK_URL` is also supported as an alternative public address.
+
+The free service sleeps after inactivity, so the first reply may be delayed while it starts again. Persistent data stays in Supabase.
+
+Your computer does not need to remain on.
 
 ## Daily alerts
 
-cron-job.org triggers the GitHub Actions workflow daily at **12:00 Europe/Ljubljana**. Automatic triggering and Telegram delivery have been tested successfully. Your computer can be off.
+cron-job.org triggers the GitHub Actions workflow daily at **12:00 Europe/Ljubljana**.
 
-Configure these repository secrets on GitHub:
+Each run:
+
+1. Loads enabled subscriptions.
+2. Searches both sources using each user's saved filters.
+3. Initializes Mjob history if needed.
+4. Sends unseen matching listings.
+5. Records successfully sent listings in Supabase.
+
+A source failure is logged without discarding the other source's results. If all checks succeed and no unseen listings are found, the bot sends a confirmation.
+
+Configure these repository secrets:
 
 - `TELEGRAM_BOT_TOKEN`
-- `OWNER_USER_ID`
 - `SUPABASE_URL`
 - `SUPABASE_SECRET_KEY`
 
+Keep `OWNER_USER_ID` configured if your workflow or remaining legacy code still references it.
+
 For a manual check, select **Actions → Daily job alerts → Run workflow**.
 
-Settings, subscription status, and job history are shared through Supabase. `/unsubscribe` also pauses alerts sent through GitHub Actions.
+`/unsubscribe` pauses that user's daily alerts, including runs through GitHub Actions. Render handles interactive commands independently of the daily workflow.
 
-Telegram commands require `bot.py` to be running. The interactive bot is currently run locally.
+## Testing status
+
+Verified:
+
+- Hosted commands and searches returning both sources
+- Mjob baseline initialization and subsequent history checks
+- Existing-user unsubscribe and re-subscribe
+- Manual GitHub Actions alert run
+
+Still to verify:
+
+- Registration and complete subscription setup with a second person
+- Isolation of settings and history between users
+- Category and location mapping accuracy across more selections
 
 ## Planned
 
-- Add more job sources
-- Complete multi-user registration and access
-- Host the interactive bot
-- Finish testing and documentation
+- Complete multi-user testing
+- Refine source mappings based on actual results
+- Consider regular-job sources such as Zavod, MojeDelo, and Adecco
