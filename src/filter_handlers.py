@@ -35,7 +35,7 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
     display_names = []
 
     for code in filters["categories"]:
-        # Hide child names when their whole group is selected.
+        # Hide child names when their whole group is selected
         if any(
             code in group["children"] and parent_code in selected
             for parent_code, group in category_groups.items()
@@ -46,7 +46,15 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     category_text = ", ".join(display_names) if display_names else "All categories"
 
+    source_labels = {
+        "studentski-servis": "e-Študentski Servis",
+        "mjob": "Mjob",
+    }
+
+    source_text = ", ".join(source_labels[source] for source in filters["sources"])
+
     message = (
+        f"Source:{source_text}\n"
         f"Locations: {location_text}\n"
         f"Categories : {category_text}\n"
         f"Minimum pay: €{filters['min_pay']}/hour\n"
