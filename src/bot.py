@@ -11,8 +11,6 @@ from scraper import fetch_student_jobs, default_filters, build_search_url
 import asyncio
 import requests
 from pathlib import Path
-from datetime import time
-from zoneinfo import ZoneInfo
 from telegram.error import TelegramError
 from categories import category_groups
 from access import require_registered_user
@@ -25,7 +23,6 @@ from history_storage import load_seen_job_ids, save_sent_job
 from subscription_storage import load_active_subscriptions
 from urllib.parse import urlsplit, parse_qs
 from user_storage import register_user
-from access import is_registered_user
 from subscription_storage import (
     is_history_initialized,
     complete_subscription_setup,
@@ -33,6 +30,8 @@ from subscription_storage import (
 from history_storage import save_initial_history
 import logging
 from job_search import search_job_sources
+from job_search import search_studentski_servis, search_mjob
+from history_storage import initialize_source_history, is_source_initialized
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
 # STATE_FILE = (
@@ -130,41 +129,51 @@ async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     user_id = update.effective_user.id
 
-    initialized = await asyncio.to_thread(is_history_initialized, user_id)
-
-    if initialized:
-        await asyncio.to_thread(set_alerts_enabled, user_id, True)
-    else:
-        await update.message.reply_text(
-            "Preparing your alerts. This may take a moment."
+    try:
+        initialized = await asyncio.to_thread(is_history_initialized, user_id)
+        mjob_initialized = await asyncio.to_thread(
+            is_source_initialized, user_id, "mjob"
         )
 
-        try:
-            filters = await asyncio.to_thread(load_database_filters, user_id)
-            search_url = build_search_url(filters)
-            ads = await asyncio.to_thread(fetch_student_jobs, search_url)
-
-            jobs = [
-                (
-                    parse_qs(urlsplit(advert["link"]).query)["kljb"][0],
-                    advert["link"],
-                )
-                for advert in ads
-            ]
-
-            await asyncio.to_thread(
-                save_initial_history,
-                user_id,
-                "studentski-servis",
-                jobs,
-            )
-            await asyncio.to_thread(complete_subscription_setup, user_id)
-        except Exception:
-            logging.exception("Subscription setup failed")
+        if not initialized or not mjob_initialized:
             await update.message.reply_text(
-                "Could not prepare alerts. Please try /subscribe again later."
+                "Preparing your alerts. This may take a moment."
             )
-            return
+
+            filters = await asyncio.to_thread(load_database_filters, user_id)
+
+            if not initialized:
+                adverts = await asyncio.to_thread(search_studentski_servis, filters)
+
+                initial_jobs = [
+                    (advert["source_job_id"], advert["link"]) for advert in adverts
+                ]
+
+                await asyncio.to_thread(
+                    save_initial_history,
+                    user_id,
+                    "studentski-servis",
+                    initial_jobs,
+                )
+
+            if not mjob_initialized:
+                adverts = await asyncio.to_thread(search_mjob, filters)
+
+                await asyncio.to_thread(
+                    initialize_source_history,
+                    user_id,
+                    "mjob",
+                    adverts,
+                )
+
+        await asyncio.to_thread(complete_subscription_setup, user_id)
+
+    except Exception:
+        logging.exception("Subscription setup failed for user %s", user_id)
+        await update.message.reply_text(
+            "Could not complete subscription setup. Please try /subscribe again later."
+        )
+        return
 
     await update.message.reply_text("Daily alerts enabled.")
 
@@ -215,41 +224,88 @@ async def send_new_jobs(bot):
 
 
 async def send_jobs_to_user(bot, user_id, chat_id):
-    source = "studentski-servis"
-
     filters = await asyncio.to_thread(load_database_filters, user_id)
-    search_url = build_search_url(filters)
 
-    seen_ids = await asyncio.to_thread(load_seen_job_ids, user_id, source)
+    sources = [
+        ("studentski-servis", search_studentski_servis),
+        ("mjob", search_mjob),
+    ]
 
-    try:
-        ads = await asyncio.to_thread(fetch_student_jobs, search_url)
-    except requests.RequestException:
-        print("Could not fetch jobs.")
-        return
+    unseen_count = 0
+    had_problem = False
+    baseline_created = False
 
-    new_jobs_count = 0
-
-    for advert in ads:
-        link = advert["link"]
-        job_id = parse_qs(urlsplit(link).query)["kljb"][0]
-
-        if job_id in seen_ids:
-            continue
-
-        new_jobs_count += 1
-        message = format_job(advert)
-
+    for source, search in sources:
         try:
-            await bot.send_message(chat_id=chat_id, text=message)
-        except TelegramError as error:
-            print(f"Failed to send {link}: {error}")
-            continue
+            adverts = await asyncio.to_thread(search, filters)
 
-        await asyncio.to_thread(save_sent_job, user_id, source, job_id, link)
-        seen_ids.add(job_id)
+            # On the first Mjob check, record existing matches without sending.
+            if source == "mjob":
+                initialized_now = await asyncio.to_thread(
+                    initialize_source_history,
+                    user_id,
+                    source,
+                    adverts,
+                )
 
-    if new_jobs_count == 0:
+                if initialized_now:
+                    baseline_created = True
+                    continue
+
+            seen_ids = await asyncio.to_thread(load_seen_job_ids, user_id, source)
+
+            for advert in adverts:
+                job_id = advert["source_job_id"]
+
+                if job_id in seen_ids:
+                    continue
+
+                unseen_count += 1
+
+                try:
+                    await bot.send_message(
+                        chat_id=chat_id,
+                        text=format_job(advert),
+                    )
+                except TelegramError:
+                    had_problem = True
+                    logging.exception(
+                        "Could not send %s job %s to user %s",
+                        source,
+                        job_id,
+                        user_id,
+                    )
+                    continue
+
+                # Record history only after Telegram accepts the message.
+                await asyncio.to_thread(
+                    save_sent_job,
+                    user_id,
+                    source,
+                    job_id,
+                    advert["link"],
+                )
+                seen_ids.add(job_id)
+
+        except Exception:
+            had_problem = True
+            logging.exception("%s alerts failed for user %s", source, user_id)
+
+    if baseline_created:
+        await bot.send_message(
+            chat_id=chat_id,
+            text=(
+                "Mjob alerts are ready. Existing matches were recorded; "
+                "future checks will send newly found listings."
+            ),
+        )
+
+    if had_problem:
+        await bot.send_message(
+            chat_id=chat_id,
+            text="Some listings could not be checked or sent. Please try again later.",
+        )
+    elif unseen_count == 0 and not baseline_created:
         await bot.send_message(
             chat_id=chat_id,
             text="Daily check complete: no new jobs found.",

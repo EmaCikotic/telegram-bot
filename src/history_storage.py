@@ -72,3 +72,47 @@ def save_initial_history(user_id, source, jobs):
         )
         .execute()
     )
+
+
+def is_source_initialized(user_id, source):
+    database = get_database()
+
+    result = (
+        database.table("user_source_state")
+        .select("source")
+        .eq("telegram_user_id", user_id)
+        .eq("source", source)
+        .execute()
+    )
+
+    return bool(result.data)
+
+
+def mark_source_initialized(user_id, source):
+    database = get_database()
+
+    (
+        database.table("user_source_state")
+        .upsert(
+            {
+                "telegram_user_id": user_id,
+                "source": source,
+            },
+            on_conflict="telegram_user_id,source",
+            ignore_duplicates=True,
+        )
+        .execute()
+    )
+
+
+#save listing without sending
+def initialize_source_history(user_id, source, adverts):
+    if is_source_initialized(user_id, source):
+        return False
+
+    jobs = [(advert["source_job_id"], advert["link"]) for advert in adverts]
+
+    save_initial_history(user_id, source, jobs)
+    mark_source_initialized(user_id, source)
+
+    return True
