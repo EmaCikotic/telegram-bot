@@ -44,10 +44,15 @@ async def search_job_sources(filters):
     This performs searches only: no messages or history changes.
     Both requests run in threads so Telegram's event loop stays responsive.
     """
-    sources = [
-        ("e-Studentski Servis", search_studentski_servis),
-        ("Mjob", search_mjob),
-    ]
+    selected_sources = filters.get("sources", ["studentski-servis", "mjob"])
+
+    sources = []
+
+    if "studentski-servis" in selected_sources:
+        sources.append(("e-Studentski Servis", search_studentski_servis))
+
+    if "mjob" in selected_sources:
+        sources.append(("Mjob", search_mjob))
     results = await asyncio.gather(
         *(asyncio.to_thread(search, filters) for _, search in sources),
         return_exceptions=True,

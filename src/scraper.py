@@ -13,6 +13,7 @@ default_filters = {
     "regions": [],
     "min_pay": 7.73,
     "max_pay": 31,
+    "sources": ["studentski-servis", "mjob"],
 }
 
 
@@ -22,8 +23,6 @@ test_filters = {
     "min_pay": 7.73,
     "max_pay": 31,
 }
-
-
 
 
 def build_search_url(filters):

@@ -24,14 +24,13 @@ def load_filters():
 
     return filters
 
-
-#def save_filters(filters):
+    # def save_filters(filters):
     filter_json = json.dumps(filters, indent=2)
 
     FILTERS_FILE.write_text(filter_json, encoding="utf-8")
 
 
-#database interaction:
+# database interaction:
 
 
 def load_database_filters(user_id):
@@ -39,7 +38,7 @@ def load_database_filters(user_id):
 
     result = (
         database.table("user_filters")
-        .select("categories, regions, min_pay, max_pay")
+        .select("categories, regions, min_pay, max_pay, sources")
         .eq("telegram_user_id", user_id)
         .execute()
     )
@@ -54,7 +53,6 @@ def load_database_filters(user_id):
 def save_database_filters(user_id, filters):
     database = get_database()
 
-    
     result = (
         database.table("user_filters")
         .update(filters)
@@ -66,5 +64,3 @@ def save_database_filters(user_id, filters):
         raise RuntimeError("No filter row found for this user.")
 
     return result.data[0]
-
-  

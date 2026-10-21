@@ -10,6 +10,7 @@ async def main():
         "regions": [],
         "min_pay": 10,
         "max_pay": 31,
+        "sources": ["studentski-servis"],
     }
 
     ads, warnings = await search_job_sources(filters)

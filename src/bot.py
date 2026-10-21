@@ -32,6 +32,7 @@ import logging
 from job_search import search_job_sources
 from job_search import search_studentski_servis, search_mjob
 from history_storage import initialize_source_history, is_source_initialized
+from source_handlers import sources, source_callback
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
 # STATE_FILE = (
@@ -130,52 +131,47 @@ async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
 
     try:
-        initialized = await asyncio.to_thread(is_history_initialized, user_id)
-        mjob_initialized = await asyncio.to_thread(
-            is_source_initialized, user_id, "mjob"
-        )
+        filters = await asyncio.to_thread(load_database_filters, user_id)
 
-        if not initialized or not mjob_initialized:
-            await update.message.reply_text(
-                "Preparing your alerts. This may take a moment."
+        selected_sources = filters.get("sources", ["studentski-servis", "mjob"])
+
+        search_functions = {
+            "studentski-servis": search_studentski_servis,
+            "mjob": search_mjob,
+        }
+
+        for source in selected_sources:
+            initialized = await asyncio.to_thread(
+                is_source_initialized, user_id, source
             )
 
-            filters = await asyncio.to_thread(load_database_filters, user_id)
+            if initialized:
+                continue
 
-            if not initialized:
-                adverts = await asyncio.to_thread(search_studentski_servis, filters)
+            await update.effective_message.reply_text(
+                f"Preparing history for {source}..."
+            )
 
-                initial_jobs = [
-                    (advert["source_job_id"], advert["link"]) for advert in adverts
-                ]
+            adverts = await asyncio.to_thread(search_functions[source], filters)
 
-                await asyncio.to_thread(
-                    save_initial_history,
-                    user_id,
-                    "studentski-servis",
-                    initial_jobs,
-                )
+            await asyncio.to_thread(
+                initialize_source_history,
+                user_id,
+                source,
+                adverts,
+            )
 
-            if not mjob_initialized:
-                adverts = await asyncio.to_thread(search_mjob, filters)
-
-                await asyncio.to_thread(
-                    initialize_source_history,
-                    user_id,
-                    "mjob",
-                    adverts,
-                )
-
-        await asyncio.to_thread(complete_subscription_setup, user_id)
+        # Enable alerts after all selected sources are ready
+        await asyncio.to_thread(set_alerts_enabled, user_id, True)
 
     except Exception:
         logging.exception("Subscription setup failed for user %s", user_id)
-        await update.message.reply_text(
+        await update.effective_message.reply_text(
             "Could not complete subscription setup. Please try /subscribe again later."
         )
         return
 
-    await update.message.reply_text("Daily alerts enabled.")
+    await update.effective_message.reply_text("Daily alerts enabled.")
 
 
 # unsubscribe
@@ -226,10 +222,15 @@ async def send_new_jobs(bot):
 async def send_jobs_to_user(bot, user_id, chat_id):
     filters = await asyncio.to_thread(load_database_filters, user_id)
 
-    sources = [
-        ("studentski-servis", search_studentski_servis),
-        ("mjob", search_mjob),
-    ]
+    selected_sources = filters.get("sources", ["studentski-servis", "mjob"])
+
+    sources = []
+
+    if "studentski-servis" in selected_sources:
+        sources.append(("studentski-servis", search_studentski_servis))
+
+    if "mjob" in selected_sources:
+        sources.append(("mjob", search_mjob))
 
     unseen_count = 0
     had_problem = False
@@ -239,14 +240,17 @@ async def send_jobs_to_user(bot, user_id, chat_id):
         try:
             adverts = await asyncio.to_thread(search, filters)
 
-            # On the first Mjob check, record existing matches without sending.
-            if source == "mjob":
-                initialized_now = await asyncio.to_thread(
-                    initialize_source_history,
-                    user_id,
-                    source,
-                    adverts,
-                )
+            # initialization applies to either source
+            initialized_now = await asyncio.to_thread(
+                initialize_source_history,
+                user_id,
+                source,
+                adverts,
+            )
+
+            if initialized_now:
+                baseline_created = True
+                continue
 
                 if initialized_now:
                     baseline_created = True
@@ -295,8 +299,8 @@ async def send_jobs_to_user(bot, user_id, chat_id):
         await bot.send_message(
             chat_id=chat_id,
             text=(
-                "Mjob alerts are ready. Existing matches were recorded; "
-                "future checks will send newly found listings."
+                "History prepared for newly enabled sources. "
+                "Future checks will send newly found listings."
             ),
         )
 
@@ -345,6 +349,13 @@ def main():
         CallbackQueryHandler(
             select_category,
             pattern=r"^select_category:\d+(?::A\d+)?$",
+        )
+    )
+    app.add_handler(CommandHandler("sources", sources))
+    app.add_handler(
+        CallbackQueryHandler(
+            source_callback,
+            pattern=r"^sources:(both|studentski-servis|mjob)$",
         )
     )
 
