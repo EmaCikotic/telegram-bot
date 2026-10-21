@@ -54,7 +54,7 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
     source_text = ", ".join(source_labels[source] for source in filters["sources"])
 
     message = (
-        f"Source:{source_text}\n"
+        f"Source: {source_text}\n"
         f"Locations: {location_text}\n"
         f"Categories : {category_text}\n"
         f"Minimum pay: €{filters['min_pay']}/hour\n"
