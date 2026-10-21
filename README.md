@@ -201,3 +201,5 @@ Still to verify:
 - Complete multi-user testing
 - Refine source mappings based on actual results
 - Consider regular-job sources such as Zavod, MojeDelo, and Adecco
+-Multi language support
+-Choose more than one category when filtering
