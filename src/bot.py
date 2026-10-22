@@ -351,7 +351,7 @@ def main():
             pattern=r"^select_category:\d+(?::A\d+)?$",
         )
     )
-    app.add_handler(CommandHandler("sources", sources))
+    app.add_handler(CommandHandler("source", sources))
     app.add_handler(
         CallbackQueryHandler(
             source_callback,

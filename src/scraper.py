@@ -15,7 +15,7 @@ default_filters = {
     "max_pay": 31,
     "sources": ["studentski-servis", "mjob"],
 }
-
+ 
 
 test_filters = {
     "categories": ["004", "A832", "A210", "A055", "A078", "A090", "A095"],
