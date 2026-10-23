@@ -7,32 +7,23 @@ from telegram.ext import (
     CommandHandler,
     ContextTypes,
 )
-from scraper import fetch_student_jobs, default_filters, build_search_url
 import asyncio
-import requests
 from pathlib import Path
 from telegram.error import TelegramError
-from categories import category_groups
 from access import require_registered_user
 from filter_storage import load_database_filters
 from category_handlers import categories, category_callback, select_category
-from locations import location_options
 from filter_handlers import settings, minpay, maxpay, location, resetfilters
 from subscription_storage import set_alerts_enabled
 from history_storage import load_seen_job_ids, save_sent_job
 from subscription_storage import load_active_subscriptions
-from urllib.parse import urlsplit, parse_qs
 from user_storage import register_user
-from subscription_storage import (
-    is_history_initialized,
-    complete_subscription_setup,
-)
-from history_storage import save_initial_history
 import logging
 from job_search import search_job_sources
 from job_search import search_studentski_servis, search_mjob
 from history_storage import initialize_source_history, is_source_initialized
 from source_handlers import sources, source_callback
+from language_handlers import language, language_callback
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
 # STATE_FILE = (
@@ -356,6 +347,13 @@ def main():
         CallbackQueryHandler(
             source_callback,
             pattern=r"^sources:(both|studentski-servis|mjob)$",
+        )
+    )
+    app.add_handler(CommandHandler("language", language))
+    app.add_handler(
+        CallbackQueryHandler(
+            language_callback,
+            pattern=r"^language:(en|sl)$",
         )
     )
 
