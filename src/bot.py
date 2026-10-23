@@ -24,6 +24,8 @@ from job_search import search_studentski_servis, search_mjob
 from history_storage import initialize_source_history, is_source_initialized
 from source_handlers import sources, source_callback
 from language_handlers import language, language_callback
+from language_storage import load_user_language
+from translations import translate
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
 # STATE_FILE = (
@@ -85,10 +87,12 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         update.effective_chat.id,
     )
 
-    await update.effective_message.reply_text(
-        "Welcome! Use /settings to view your filters, "
-        "/jobs to find jobs, and /subscribe to enable daily alerts."
+    user_language = await asyncio.to_thread(
+        load_user_language,
+        update.effective_user.id,
     )
+
+    await update.effective_message.reply_text(translate(user_language, "welcome"))
 
 
 # /jobs

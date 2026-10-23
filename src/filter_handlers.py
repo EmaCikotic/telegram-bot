@@ -10,6 +10,8 @@ from scraper import default_filters
 from categories import category_groups
 import asyncio
 from access import require_registered_user
+from language_storage import load_user_language
+from translations import translate
 
 
 # /settings
@@ -22,8 +24,11 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
         update.effective_user.id,
     )
 
+    user_language = await asyncio.to_thread(
+        load_user_language, update.effective_user.id
+    )
+
     regions = filters["regions"]
-    location_text = ", ".join(regions) if regions else "All locations"
 
     category_names = {}
 
@@ -33,6 +38,10 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     selected = set(filters["categories"])
     display_names = []
+
+    location_text = (
+        ", ".join(regions) if regions else translate(user_language, "all_locations")
+    )
 
     for code in filters["categories"]:
         # Hide child names when their whole group is selected
@@ -44,7 +53,11 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         display_names.append(category_names.get(code, code))
 
-    category_text = ", ".join(display_names) if display_names else "All categories"
+    category_text = (
+        ", ".join(display_names)
+        if display_names
+        else translate(user_language, "all_categories")
+    )
 
     source_labels = {
         "studentski-servis": "e-Študentski Servis",
@@ -53,12 +66,12 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     source_text = ", ".join(source_labels[source] for source in filters["sources"])
 
-    message = (
-        f"Source: {source_text}\n"
-        f"Locations: {location_text}\n"
-        f"Categories : {category_text}\n"
-        f"Minimum pay: €{filters['min_pay']}/hour\n"
-        f"Maximum pay: €{filters['max_pay']}/hour\n"
+    message = translate(user_language, "settings").format(
+        sources=source_text,
+        locations=location_text,
+        categories=category_text,
+        min_pay=filters["min_pay"],
+        max_pay=filters["max_pay"],
     )
     await update.message.reply_text(message)
 
