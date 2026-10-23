@@ -205,3 +205,4 @@ Still to verify:
 - Choose more than one category when filtering
 - Notify users when there are updates
 - Update interface for category choice so it maches the categories from the sites
+- Let the user change the time of daily alerts
