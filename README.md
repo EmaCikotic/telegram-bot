@@ -203,3 +203,5 @@ Still to verify:
 - Consider regular-job sources such as Zavod, MojeDelo, and Adecco
 - Multi language support
 - Choose more than one category when filtering
+- Notify users when there are updates
+- Update interface for category choice so it maches the categories from the sites
