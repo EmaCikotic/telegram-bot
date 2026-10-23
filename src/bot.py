@@ -55,7 +55,6 @@ def format_job(advert, user_language="en"):
     }
     source = source_names.get(
         advert.get("source", "studentski-servis"),
-        "Unknown source",
         translate(user_language, "unknown_source"),
     )
 
