@@ -47,7 +47,7 @@ else:
 
 
 # helper function
-def format_job(advert):
+def format_job(advert, user_language="en"):
     source_names = {
         "mjob": "Mjob",
         "studentski-servis": "e-Študentski Servis",
@@ -56,15 +56,16 @@ def format_job(advert):
     source = source_names.get(
         advert.get("source", "studentski-servis"),
         "Unknown source",
+        translate(user_language, "unknown_source"),
     )
 
-    return (
-        f"Source: {source}\n"
-        f"Title: {advert['title']}\n"
-        f"Company: {advert['company']}\n"
-        f"Location: {advert['location']}\n"
-        f"Pay: {advert['pay']}\n"
-        f"Link: {advert['link']}"
+    return translate(user_language, "job_listing").format(
+        source=source,
+        title=advert["title"],
+        company=advert["company"],
+        location=advert["location"],
+        pay=advert["pay"],
+        link=advert["link"],
     )
 
 
@@ -100,7 +101,11 @@ async def jobs(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await require_registered_user(update):
         return
 
-    await update.message.reply_text("Looking for jobs on both sources...")
+    user_language = await asyncio.to_thread(
+        load_user_language, update.effective_user.id
+    )
+
+    await update.message.reply_text(translate(user_language, "jobs_searching"))
 
     filters = await asyncio.to_thread(
         load_database_filters,
@@ -110,12 +115,16 @@ async def jobs(update: Update, context: ContextTypes.DEFAULT_TYPE):
     ads, warnings = await search_job_sources(filters)
 
     for warning in warnings:
-        await update.message.reply_text(warning)
+        await update.message.reply_text(
+            translate(user_language, warning["key"]).format(**warning["values"])
+        )
 
-    await update.message.reply_text(f"Found {len(ads)} matching listings.")
+    await update.message.reply_text(
+        translate(user_language, "jobs_found").format(count=len(ads))
+    )
 
     for advert in ads:
-        await update.message.reply_text(format_job(advert))
+        await update.message.reply_text(format_job(advert, user_language))
 
 
 # /subscribe - for scheduling
@@ -124,8 +133,11 @@ async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     user_id = update.effective_user.id
+    user_language = "en"
 
     try:
+        user_language = await asyncio.to_thread(load_user_language, user_id)
+
         filters = await asyncio.to_thread(load_database_filters, user_id)
 
         selected_sources = filters.get("sources", ["studentski-servis", "mjob"])
@@ -144,7 +156,7 @@ async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 continue
 
             await update.effective_message.reply_text(
-                f"Preparing history for {source}..."
+                translate(user_language, "subscription_preparing").format(source=source)
             )
 
             adverts = await asyncio.to_thread(search_functions[source], filters)
@@ -156,17 +168,18 @@ async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 adverts,
             )
 
-        # Enable alerts after all selected sources are ready
         await asyncio.to_thread(set_alerts_enabled, user_id, True)
 
     except Exception:
         logging.exception("Subscription setup failed for user %s", user_id)
         await update.effective_message.reply_text(
-            "Could not complete subscription setup. Please try /subscribe again later."
+            translate(user_language, "subscription_failed")
         )
         return
 
-    await update.effective_message.reply_text("Daily alerts enabled.")
+    await update.effective_message.reply_text(
+        translate(user_language, "subscription_enabled")
+    )
 
 
 # unsubscribe
@@ -174,13 +187,17 @@ async def unsubscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await require_registered_user(update):
         return
 
+    user_language = await asyncio.to_thread(
+        load_user_language, update.effective_user.id
+    )
+
     await asyncio.to_thread(
         set_alerts_enabled,
         update.effective_user.id,
         False,
     )
 
-    await update.message.reply_text("Subscription disabled in the database.")
+    await update.message.reply_text(translate(user_language, "subscription_disabled"))
 
 
 # def load_state():
@@ -215,7 +232,9 @@ async def send_new_jobs(bot):
 
 
 async def send_jobs_to_user(bot, user_id, chat_id):
+
     filters = await asyncio.to_thread(load_database_filters, user_id)
+    user_language = await asyncio.to_thread(load_user_language, user_id)
 
     selected_sources = filters.get("sources", ["studentski-servis", "mjob"])
 
@@ -247,10 +266,6 @@ async def send_jobs_to_user(bot, user_id, chat_id):
                 baseline_created = True
                 continue
 
-                if initialized_now:
-                    baseline_created = True
-                    continue
-
             seen_ids = await asyncio.to_thread(load_seen_job_ids, user_id, source)
 
             for advert in adverts:
@@ -264,7 +279,7 @@ async def send_jobs_to_user(bot, user_id, chat_id):
                 try:
                     await bot.send_message(
                         chat_id=chat_id,
-                        text=format_job(advert),
+                        text=format_job(advert, user_language),
                     )
                 except TelegramError:
                     had_problem = True
@@ -293,21 +308,18 @@ async def send_jobs_to_user(bot, user_id, chat_id):
     if baseline_created:
         await bot.send_message(
             chat_id=chat_id,
-            text=(
-                "History prepared for newly enabled sources. "
-                "Future checks will send newly found listings."
-            ),
+            text=translate(user_language, "alerts_history_ready"),
         )
 
     if had_problem:
         await bot.send_message(
             chat_id=chat_id,
-            text="Some listings could not be checked or sent. Please try again later.",
+            text=translate(user_language, "alerts_problem"),
         )
     elif unseen_count == 0 and not baseline_created:
         await bot.send_message(
             chat_id=chat_id,
-            text="Daily check complete: no new jobs found.",
+            text=translate(user_language, "alerts_no_new"),
         )
 
 

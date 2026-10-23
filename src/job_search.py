@@ -4,10 +4,14 @@ import asyncio
 import logging
 from urllib.parse import parse_qs, urlsplit
 
-from mjob_categories import get_mjob_category_ids, matches_mjob_category
 from mjob_locations import build_mjob_location_params
 from mjob_scraper import fetch_mjob_jobs, matches_mjob_pay, normalize_mjob_job
 from scraper import build_search_url, fetch_student_jobs
+from mjob_categories import (
+    get_mjob_category_ids,
+    matches_mjob_category,
+    build_mjob_category_params,
+)
 
 
 def search_studentski_servis(filters):
@@ -27,7 +31,12 @@ def search_mjob(filters):
     # categories must not turn into an unrestricted Mjob search.
     selected_ids = get_mjob_category_ids(filters["categories"])
     location_params = build_mjob_location_params(filters["regions"])
-    jobs = fetch_mjob_jobs(location_params=location_params)
+    category_params = build_mjob_category_params(selected_ids)
+
+    jobs = fetch_mjob_jobs(
+        location_params=location_params,
+        category_params=category_params,
+    )
 
     return [
         normalize_mjob_job(job)
@@ -63,12 +72,18 @@ async def search_job_sources(filters):
     for (name, _), result in zip(sources, results):
         if isinstance(result, Exception):
             logging.error("%s search failed: %s", name, result)
+
             if name == "Mjob" and isinstance(result, ValueError):
-                warnings.append(
-                    f"Mjob results are unavailable for these filters: {result}"
-                )
+                key = "source_filters_unavailable"
             else:
-                warnings.append(f"Could not fetch {name} jobs. Try again later.")
+                key = "source_fetch_failed"
+
+            warnings.append(
+                {
+                    "key": key,
+                    "values": {"source": name},
+                }
+            )
             continue
 
         adverts.extend(result)
