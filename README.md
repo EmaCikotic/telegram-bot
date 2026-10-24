@@ -5,9 +5,12 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. 
 ## Features
 
 - `/start` — register and create default filters
-- `/jobs` — search both job sources using saved filters
+- `/jobs` — search selected job sources using saved filters
 - `/subscribe` — enable daily alerts
 - `/unsubscribe` — pause alerts without losing history
+- `/source` — choose e-Študentski Servis, Mjob, or both
+- `/language` — choose English or Slovenian
+- Saved source and language preferences for each user
 - Editable net hourly pay, location, and category filters
 - Personal settings and history stored in Supabase
 - Daily alerts skip previously recorded listings
@@ -44,43 +47,64 @@ The sources use different category catalogues and geographic boundaries. Mjob us
 
 Open the bot in a private Telegram chat and send `/start`.
 
-Set your filters, then use `/jobs` for an immediate search or `/subscribe` for daily alerts.
+Choose your language with `/language` and your job sources with `/source`. Set your filters, then use `/jobs` for an immediate search or `/subscribe` for daily alerts.
 
 On initial subscription setup, current matching listings are recorded without being sent. Later checks send newly found listings. Re-subscribing preserves existing history.
 
 When a new source is introduced, its first successful check creates a separate starting history for each user.
 
+## Language support
+
+Each user can choose English or Slovenian with `/language`. The preference is stored in Supabase and defaults to English.
+
+Translations cover the welcome message, settings, job-search status and result count, listing labels, source-failure warnings, subscription messages, and daily-alert messages. Source-selection translations are being completed in the current update and still need deployment testing.
+
+Category navigation, some filter and access messages, and command-menu descriptions remain unfinished. Job content and category names stay in their original language. Language detection and API-generated translations are not implemented.
+
 ## Project structure
 
 ```text
 telegram-bot/
-├── .github/
-│   └── workflows/
-│       └── daily-jobs.yml       # Daily alert workflow
-├── data/                       # Legacy files and migration inputs; ignored by Git
+├── .github/workflows/daily-jobs.yml
+├── data/                         # Legacy files and migration inputs; ignored by Git
 ├── src/
-│   ├── bot.py                  # Startup, commands, subscriptions, and sending
-│   ├── access.py               # Private-chat and registration checks
-│   ├── user_storage.py         # User registration and default filters
-│   ├── database.py             # Supabase connection
-│   ├── categories.py           # Original Slovenian category catalogue
-│   ├── category_handlers.py    # Category buttons and selection
-│   ├── filter_handlers.py      # Settings and filter commands
-│   ├── filter_storage.py       # Database filters and legacy migration reader
-│   ├── subscription_storage.py # Subscription status
-│   ├── history_storage.py      # Job history and source initialization
-│   ├── locations.py            # Location options
-│   ├── job_search.py           # Searches and combines both sources
-│   ├── scraper.py              # e-Študentski Servis scraper
-│   ├── mjob_scraper.py         # Mjob fetching, normalization, and pay filtering
-│   ├── mjob_categories.py      # Mjob category mappings
-│   ├── mjob_locations.py       # Mjob location mappings
-│   ├── daily_jobs.py           # Standalone daily runner
-│   ├── extract_categories.py   # Refresh the original category catalogue
-│   ├── add_user.py             # Legacy user setup script
-│   ├── migrate_filters.py      # Import legacy filters
-│   └── migrate_history.py      # Import legacy job history
-├── .env                        # Local credentials; ignored by Git
+│   ├── bot.py                    # Startup, commands, and job sending
+│   ├── daily_jobs.py             # Standalone daily runner
+│   ├── access.py                 # Registration and private-chat checks
+│   ├── job_search.py             # Searches selected sources
+│   ├── handlers/
+│   │   ├── category_handlers.py
+│   │   ├── filter_handlers.py
+│   │   ├── language_handlers.py
+│   │   └── source_handlers.py
+│   ├── storage/
+│   │   ├── database.py
+│   │   ├── filter_storage.py
+│   │   ├── history_storage.py
+│   │   ├── language_storage.py
+│   │   ├── subscription_storage.py
+│   │   └── user_storage.py
+│   ├── sources/
+│   │   ├── studentski/
+│   │   │   ├── scraper.py
+│   │   │   ├── categories.py
+│   │   │   └── locations.py
+│   │   └── mjob/
+│   │       ├── mjob_scraper.py
+│   │       ├── mjob_categories.py
+│   │       └── mjob_locations.py
+│   ├── localization/
+│   │   └── translations.py
+│   ├── scripts/                  # Catalogue refresh and legacy migrations
+│   │   ├── add_user.py
+│   │   ├── extract_categories.py
+│   │   ├── migrate_filters.py
+│   │   └── migrate_history.py
+│   └── tests/                    # Manual connection, search, and language checks
+│       ├── test_database.py
+│       ├── test_job_search_mjob.py
+│       └── test_language.py
+├── .env                          # Local credentials; ignored by Git
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -185,24 +209,37 @@ For a manual check, select **Actions → Daily job alerts → Run workflow**.
 
 Verified:
 
-- Hosted commands and searches returning both sources
+- Hosted searches returning both sources
+- Source-selection search tests and hosted source selection
 - Mjob baseline initialization and subsequent history checks
 - Existing-user unsubscribe and re-subscribe
 - Manual GitHub Actions alert run
+- English/Slovenian language storage and switching
+- Welcome and settings messages in both languages
+- Slovenian subscription confirmations and translated job delivery
+- Main imports and database connection after the folder reorganization
+- Hosted commands after the folder reorganization
+- A second person has successfully used the bo
 
 Still to verify:
 
-- Registration and complete subscription setup with a second person
+- Complete first-time subscription setup with a second person
 - Isolation of settings and history between users
 - Category and location mapping accuracy across more selections
+- Source-selection translations after deployment
+- Translated daily-alert and source-failure messages
+- Remaining migration scripts and manual tests after their move
+
 
 ## Planned
 
-- Complete multi-user testing
-- Refine source mappings based on actual results
-- Consider regular-job sources such as Zavod, MojeDelo, and Adecco
-- Multi language support
-- Choose more than one category when filtering
-- Notify users when there are updates
-- Update interface for category choice so it maches the categories from the sites
-- Let the user change the time of daily alerts
+- Finish interface translations and test both languages
+- Add Telegram's command menu with localized descriptions
+- Detect the initial language from Telegram, preserving manual overrides
+- Consider generating translations once through an API for additional languages
+- Add admin-controlled, localized update announcements with an opt-out
+- Allow multiple category selection
+- Let users choose their daily alert time and timezone
+- Complete multi-user testing and refine source mappings
+- Improve category selection across the different source catalogues
+- Consider regular-job sources such as Zavod, MojeDelo, and Adecc
