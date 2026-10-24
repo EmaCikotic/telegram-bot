@@ -11,6 +11,7 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. 
 - `/source` — choose e-Študentski Servis, Mjob, or both
 - `/language` — choose English or Slovenian
 - Saved source and language preferences for each user
+- Telegram command menu with English and Slovenian descriptions
 - Editable net hourly pay, location, and category filters
 - Personal settings and history stored in Supabase
 - Daily alerts skip previously recorded listings
@@ -55,11 +56,19 @@ When a new source is introduced, its first successful check creates a separate s
 
 ## Language support
 
-Each user can choose English or Slovenian with `/language`. The preference is stored in Supabase and defaults to English.
+Choose English or Slovenian with `/language`. The preference is saved per user and defaults to English.
 
-Translations cover the welcome message, settings, job-search status and result count, listing labels, source-failure warnings, subscription messages, and daily-alert messages. Source-selection translations are being completed in the current update and still need deployment testing.
+The interface includes translated welcome and settings messages, job-search messages and listing labels, source selection, category navigation, filter validation and confirmations, subscription messages, access instructions, and daily-alert messages.
 
-Category navigation, some filter and access messages, and command-menu descriptions remain unfinished. Job content and category names stay in their original language. Language detection and API-generated translations are not implemented.
+Job content, company names, category names, and location values stay in their original language. Commands such as `/jobs` stay the same in both languages.
+
+### Command menu
+
+Send `/start` to set up the command menu for your private chat. Open the Menu button beside the message field, or type `/` to see command suggestions. Appearance depends on the Telegram client.
+
+Changing `/language` also updates your command descriptions. Selecting commands requiring arguments, such as `/minpay`, displays usage guidance.
+
+Existing users can send `/start` once to initialize their menu. Telegram language detection and API-generated translations are not implemented.
 
 ## Project structure
 
@@ -73,6 +82,7 @@ telegram-bot/
 │   ├── access.py                 # Registration and private-chat checks
 │   ├── job_search.py             # Searches selected sources
 │   ├── handlers/
+│   │   ├── command_menu.py
 │   │   ├── category_handlers.py
 │   │   ├── filter_handlers.py
 │   │   ├── language_handlers.py
@@ -103,7 +113,8 @@ telegram-bot/
 │   └── tests/                    # Manual connection, search, and language checks
 │       ├── test_database.py
 │       ├── test_job_search_mjob.py
-│       └── test_language.py
+│       ├── test_language.py
+│       └── test_translations.py
 ├── .env                          # Local credentials; ignored by Git
 ├── .gitignore
 ├── requirements.txt
@@ -130,8 +141,8 @@ Legacy setup scripts may also require `OWNER_USER_ID` and `TELEGRAM_CHAT_ID`. No
 
 Supabase requires these tables:
 
-- `bot_users` — user IDs, chat IDs, subscription status, and initial setup flag
-- `user_filters` — each user's saved filters
+- `bot_users` — user IDs, chat IDs, saved language, subscription status, and legacy initial setup flag
+- `user_filters` — each user's saved filters and source selection
 - `seen_jobs` — history identified by user, source, and job ID
 - `user_source_state` — per-user source initialization markers
 
@@ -186,12 +197,12 @@ cron-job.org triggers the GitHub Actions workflow daily at **12:00 Europe/Ljublj
 Each run:
 
 1. Loads enabled subscriptions.
-2. Searches both sources using each user's saved filters.
-3. Initializes Mjob history if needed.
+2. Searches each user's selected sources using their saved filters.
+3. Initializes history for selected sources that have not been initialized yet.
 4. Sends unseen matching listings.
 5. Records successfully sent listings in Supabase.
 
-A source failure is logged without discarding the other source's results. If all checks succeed and no unseen listings are found, the bot sends a confirmation.
+A source failure is logged without discarding the other source's results. If all checks succeed, no baseline was created, and no unseen listings are found, the bot sends a confirmation in the saved language.
 
 Configure these repository secrets:
 
@@ -219,22 +230,25 @@ Verified:
 - Slovenian subscription confirmations and translated job delivery
 - Main imports and database connection after the folder reorganization
 - Hosted commands after the folder reorganization
-- A second person has successfully used the bo
+- A second person has successfully used the bot
+- Slovenian source-selection buttons and confirmation
+- English category prompt and translated filter usage messages
+- Slovenian daily no-new-jobs message
+- Command menu and description changes after switching language
+- Static translation checks for duplicate/missing keys and placeholders
 
 Still to verify:
 
 - Complete first-time subscription setup with a second person
 - Isolation of settings and history between users
 - Category and location mapping accuracy across more selections
-- Source-selection translations after deployment
-- Translated daily-alert and source-failure messages
+- Remaining daily-alert variants and source-failure messages in both languages
 - Remaining migration scripts and manual tests after their move
 
 
 ## Planned
 
-- Finish interface translations and test both languages
-- Add Telegram's command menu with localized descriptions
+- Complete remaining language and error-path testing
 - Detect the initial language from Telegram, preserving manual overrides
 - Consider generating translations once through an API for additional languages
 - Add admin-controlled, localized update announcements with an opt-out
@@ -242,4 +256,4 @@ Still to verify:
 - Let users choose their daily alert time and timezone
 - Complete multi-user testing and refine source mappings
 - Improve category selection across the different source catalogues
-- Consider regular-job sources such as Zavod, MojeDelo, and Adecc
+- Consider regular-job sources such as Zavod, MojeDelo, and Adecco
