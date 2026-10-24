@@ -1,6 +1,7 @@
 import asyncio
 
 from access import require_registered_user
+from handlers.command_menu import update_command_menu
 from localization.translations import translate
 from storage.language_storage import load_user_language, save_user_language
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -53,7 +54,15 @@ async def language_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.edit_message_text(translate(user_language, "invalid_selection"))
         return
 
+
     await asyncio.to_thread(
         save_user_language, update.effective_user.id, selected_language
     )
+
+    await update_command_menu(
+            context.bot,
+            update.effective_chat.id,
+            selected_language,
+        )
+    
     await query.edit_message_text(translate(selected_language, "language_saved"))

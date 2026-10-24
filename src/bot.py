@@ -29,6 +29,7 @@ from telegram.ext import (
     CommandHandler,
     ContextTypes,
 )
+from handlers.command_menu import update_command_menu
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
 # STATE_FILE = (
@@ -99,6 +100,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         update.effective_user.id,
     )
 
+    await update_command_menu(
+                context.bot,
+                update.effective_chat.id,
+                user_language,
+            )
     await update.effective_message.reply_text(translate(user_language, "welcome"))
 
 
