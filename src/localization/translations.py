@@ -80,6 +80,10 @@ TRANSLATIONS = {
         "location_saved": "Location set to: {area}. Use /jobs to search.",
         "resetfilters_usage": "Usage: /resetfilters",
         "resetfilters_saved": "Filters reset to defaults. Use /settings to view them.",
+        "sources_choose": "Current sources: {sources}\nChoose your job sources:",
+        "sources_both": "Both sources",
+        "sources_only": "{source} only",
+        "sources_saved": "Saved sources: {sources}",
     },
     "sl": {
         "choose_language": "Izberi jezik:",
@@ -166,6 +170,10 @@ TRANSLATIONS = {
         "location_saved": "Lokacija je nastavljena na: {area}. Za iskanje uporabite /jobs.",
         "resetfilters_usage": "Uporaba: /resetfilters",
         "resetfilters_saved": "Filtri so ponastavljeni na privzete vrednosti. Oglejte si jih z /settings.",
+        "sources_choose": "Trenutni viri: {sources}\nIzberite vire oglasov:",
+        "sources_both": "Oba vira",
+        "sources_only": "Samo {source}",
+        "sources_saved": "Shranjeni viri: {sources}",
     },
 }
 

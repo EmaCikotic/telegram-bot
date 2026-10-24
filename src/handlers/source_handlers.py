@@ -1,8 +1,10 @@
 import asyncio
 
 from access import require_registered_user
+from localization.translations import translate
 from storage.database import get_database
 from storage.filter_storage import load_database_filters
+from storage.language_storage import load_user_language
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
@@ -10,6 +12,11 @@ SOURCE_CHOICES = {
     "both": ["studentski-servis", "mjob"],
     "studentski-servis": ["studentski-servis"],
     "mjob": ["mjob"],
+}
+
+SOURCE_LABELS = {
+    "studentski-servis": "e-Študentski Servis",
+    "mjob": "Mjob",
 }
 
 
@@ -32,32 +39,38 @@ async def sources(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await require_registered_user(update):
         return
 
-    filters = await asyncio.to_thread(load_database_filters, update.effective_user.id)
+    user_id = update.effective_user.id
 
-    # buttons
+    user_language = await asyncio.to_thread(load_user_language, user_id)
+    filters = await asyncio.to_thread(load_database_filters, user_id)
+
+    current = ", ".join(SOURCE_LABELS[source] for source in filters["sources"])
+
     keyboard = [
         [
             InlineKeyboardButton(
-                text="Both sources",
+                text=translate(user_language, "sources_both"),
                 callback_data="sources:both",
             )
         ],
         [
             InlineKeyboardButton(
-                text="e-Študentski Servis only",
+                text=translate(user_language, "sources_only").format(
+                    source="e-Študentski Servis"
+                ),
                 callback_data="sources:studentski-servis",
             )
         ],
         [
             InlineKeyboardButton(
-                text="Mjob only",
+                text=translate(user_language, "sources_only").format(source="Mjob"),
                 callback_data="sources:mjob",
             )
         ],
     ]
 
     await update.effective_message.reply_text(
-        "Choose your job sources:",
+        translate(user_language, "sources_choose").format(sources=current),
         reply_markup=InlineKeyboardMarkup(keyboard),
     )
 
@@ -67,14 +80,18 @@ async def source_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     query = update.callback_query
+    await query.answer()
+
+    user_language = await asyncio.to_thread(
+        load_user_language, update.effective_user.id
+    )
+
     choice = query.data.split(":", 1)[1]
     selected_sources = SOURCE_CHOICES.get(choice)
 
     if selected_sources is None:
-        await query.answer("Invalid selection.", show_alert=True)
+        await query.edit_message_text(translate(user_language, "invalid_selection"))
         return
-
-    await query.answer()
 
     await asyncio.to_thread(
         save_sources,
@@ -82,4 +99,8 @@ async def source_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         selected_sources,
     )
 
-    await query.edit_message_text(f"Saved sources: {', '.join(selected_sources)}")
+    selected = ", ".join(SOURCE_LABELS[source] for source in selected_sources)
+
+    await query.edit_message_text(
+        translate(user_language, "sources_saved").format(sources=selected)
+    )
