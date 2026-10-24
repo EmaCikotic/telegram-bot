@@ -1,10 +1,9 @@
 import json
 import os
 from pathlib import Path
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import parse_qs, urlsplit
 
-from database import get_database
-
+from storage.database import get_database
 
 database = get_database()
 
@@ -15,7 +14,7 @@ if not owner_id:
 
 owner_id = int(owner_id)
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
+PROJECT_ROOT = Path(__file__).resolve().parents[2]  # finds the folder
 history_file = PROJECT_ROOT / "data" / "github-job-history.json"
 
 

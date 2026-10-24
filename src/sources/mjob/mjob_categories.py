@@ -6,8 +6,7 @@ no sufficiently clear equivalent was found in the supplied Mjob catalogue.
 No title-keyword guessing or unrestricted fallback is used.
 """
 
-from categories import category_groups
-
+from sources.studentski.categories import category_groups
 
 # Each entry is: original category code -> corresponding Mjob leaf IDs.
 child_category_ids = {

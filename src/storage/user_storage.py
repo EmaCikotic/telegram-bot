@@ -1,7 +1,7 @@
 import copy
 
-from database import get_database
-from scraper import default_filters
+from storage.database import get_database
+from sources.studentski.scraper import default_filters
 
 # Register a Telegram user in Supabase and create their default filters.
 # Existing users keep their saved settings and subscription status.

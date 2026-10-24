@@ -1,5 +1,4 @@
-from locations import location_options
-
+from sources.studentski.locations import location_options
 
 mjob_location_options = {
     "all": {},

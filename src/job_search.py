@@ -4,14 +4,18 @@ import asyncio
 import logging
 from urllib.parse import parse_qs, urlsplit
 
-from mjob_locations import build_mjob_location_params
-from mjob_scraper import fetch_mjob_jobs, matches_mjob_pay, normalize_mjob_job
-from scraper import build_search_url, fetch_student_jobs
-from mjob_categories import (
+from sources.mjob.mjob_categories import (
+    build_mjob_category_params,
     get_mjob_category_ids,
     matches_mjob_category,
-    build_mjob_category_params,
 )
+from sources.mjob.mjob_locations import build_mjob_location_params
+from sources.mjob.mjob_scraper import (
+    fetch_mjob_jobs,
+    matches_mjob_pay,
+    normalize_mjob_job,
+)
+from sources.studentski.scraper import build_search_url, fetch_student_jobs
 
 
 def search_studentski_servis(filters):

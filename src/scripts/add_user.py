@@ -1,6 +1,6 @@
 import os
 
-from database import get_database
+from storage.database import get_database
 
 database = get_database()
 

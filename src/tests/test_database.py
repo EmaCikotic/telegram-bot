@@ -1,7 +1,7 @@
-from database import get_database
 import os
-from history_storage import load_seen_job_ids
 
+from storage.database import get_database
+from storage.history_storage import load_seen_job_ids
 
 database = get_database()
 

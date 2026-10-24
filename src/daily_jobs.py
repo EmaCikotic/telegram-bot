@@ -1,7 +1,7 @@
 import asyncio
 
+from bot import send_new_jobs, token
 from telegram import Bot
-from bot import token, send_new_jobs
 
 
 async def main():

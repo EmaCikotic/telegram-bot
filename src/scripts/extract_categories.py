@@ -1,5 +1,6 @@
 from pathlib import Path
 from pprint import pformat
+
 import requests
 from bs4 import BeautifulSoup
 
@@ -43,7 +44,9 @@ def extract_category_groups():
 
 if __name__ == "__main__":
     category_groups = extract_category_groups()
-    destination = Path(__file__).with_name("categories.py")
+    destination = (
+        Path(__file__).resolve().parents[1] / "sources" / "studentski" / "categories.py"
+    )
     source = (
         "# Category codes and original Slovenian labels from e-Študentski Servis.\n\n"
         "category_groups = "

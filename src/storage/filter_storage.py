@@ -1,10 +1,11 @@
 import copy
 import json
 from pathlib import Path
-from scraper import default_filters
-from database import get_database
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
+from sources.studentski.scraper import default_filters
+from storage.database import get_database
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]  # finds the folder
 FILTERS_FILE = PROJECT_ROOT / "data" / "filters.json"
 FILTERS_FILE.parent.mkdir(parents=True, exist_ok=True)
 

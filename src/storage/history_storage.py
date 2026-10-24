@@ -1,5 +1,6 @@
-from database import get_database
 from datetime import datetime, timezone
+
+from storage.database import get_database
 
 
 # reading db

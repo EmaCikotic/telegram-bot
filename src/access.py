@@ -1,8 +1,8 @@
-import os
-from dotenv import load_dotenv
-from database import get_database
 import asyncio
+import os
 
+from dotenv import load_dotenv
+from storage.database import get_database
 
 load_dotenv()
 owner_user_id = os.getenv("OWNER_USER_ID")

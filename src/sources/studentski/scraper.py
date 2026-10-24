@@ -1,7 +1,7 @@
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit, urlunsplit
+
 import requests
 from bs4 import BeautifulSoup
-from urllib.parse import urljoin, parse_qs, urlencode, urlsplit, urlunsplit
-
 
 base_url = "https://www.studentski-servis.com/studenti/prosta-dela"
 # url = "https://www.studentski-servis.com/studenti/prosta-dela?isci=1&dm1s=1&skD[]=004&skD[]=A832&skD[]=A210&skD[]=A055&skD[]=A078&skD[]=A090&skD[]=A095&hourlyratefrom=7.73&hourlyrateto=31&hourly_rate=7.73%3B31"

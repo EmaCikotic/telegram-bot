@@ -1,7 +1,6 @@
 import requests
-
-from mjob_locations import build_mjob_location_params
-from locations import location_options
+from sources.mjob.mjob_locations import build_mjob_location_params
+from sources.studentski.locations import location_options
 
 
 def fetch_mjob_jobs(location_params=None, category_params=None):

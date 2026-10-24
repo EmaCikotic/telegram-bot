@@ -1,10 +1,10 @@
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import ContextTypes
-
-from categories import category_groups
-from access import  require_registered_user
-from filter_storage import load_database_filters, save_database_filters
 import asyncio
+
+from access import require_registered_user
+from sources.studentski.categories import category_groups
+from storage.filter_storage import load_database_filters, save_database_filters
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import ContextTypes
 
 
 # /categories update

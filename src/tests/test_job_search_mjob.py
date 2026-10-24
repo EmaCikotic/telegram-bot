@@ -1,7 +1,6 @@
 import asyncio
 
 from job_search import search_job_sources
-from locations import location_options
 
 
 async def main():

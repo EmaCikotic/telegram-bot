@@ -1,4 +1,4 @@
-from database import get_database
+from storage.database import get_database
 
 
 def set_alerts_enabled(user_id, enabled):

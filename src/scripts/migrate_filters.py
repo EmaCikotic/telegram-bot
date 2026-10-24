@@ -1,7 +1,7 @@
 import os
 
-from database import get_database
-from filter_storage import load_filters
+from storage.database import get_database
+from storage.filter_storage import load_filters
 
 database = get_database()
 

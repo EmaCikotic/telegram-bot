@@ -1,31 +1,34 @@
+import asyncio
+import logging
 import os
+from pathlib import Path
+
+from access import require_registered_user
 from dotenv import load_dotenv
+from handlers.category_handlers import categories, category_callback, select_category
+from handlers.filter_handlers import location, maxpay, minpay, resetfilters, settings
+from handlers.language_handlers import language, language_callback
+from handlers.source_handlers import source_callback, sources
+from job_search import search_job_sources, search_mjob, search_studentski_servis
+from localization.translations import translate
+from storage.filter_storage import load_database_filters
+from storage.history_storage import (
+    initialize_source_history,
+    is_source_initialized,
+    load_seen_job_ids,
+    save_sent_job,
+)
+from storage.language_storage import load_user_language
+from storage.subscription_storage import load_active_subscriptions, set_alerts_enabled
+from storage.user_storage import register_user
 from telegram import Update
+from telegram.error import TelegramError
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
     CommandHandler,
     ContextTypes,
 )
-import asyncio
-from pathlib import Path
-from telegram.error import TelegramError
-from access import require_registered_user
-from filter_storage import load_database_filters
-from category_handlers import categories, category_callback, select_category
-from filter_handlers import settings, minpay, maxpay, location, resetfilters
-from subscription_storage import set_alerts_enabled
-from history_storage import load_seen_job_ids, save_sent_job
-from subscription_storage import load_active_subscriptions
-from user_storage import register_user
-import logging
-from job_search import search_job_sources
-from job_search import search_studentski_servis, search_mjob
-from history_storage import initialize_source_history, is_source_initialized
-from source_handlers import sources, source_callback
-from language_handlers import language, language_callback
-from language_storage import load_user_language
-from translations import translate
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
 # STATE_FILE = (

@@ -1,9 +1,10 @@
 import asyncio
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import ContextTypes
+
 from access import require_registered_user
-from database import get_database
-from filter_storage import load_database_filters
+from storage.database import get_database
+from storage.filter_storage import load_database_filters
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import ContextTypes
 
 SOURCE_CHOICES = {
     "both": ["studentski-servis", "mjob"],

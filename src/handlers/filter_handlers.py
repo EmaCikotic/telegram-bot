@@ -1,17 +1,16 @@
+import asyncio
 import copy
 import math
 
+from access import require_registered_user
+from localization.translations import translate
+from sources.studentski.categories import category_groups
+from sources.studentski.locations import location_options
+from sources.studentski.scraper import default_filters
+from storage.filter_storage import load_database_filters, save_database_filters
+from storage.language_storage import load_user_language
 from telegram import Update
 from telegram.ext import ContextTypes
-from access import is_registered_user
-from filter_storage import load_database_filters, save_database_filters
-from locations import location_options
-from scraper import default_filters
-from categories import category_groups
-import asyncio
-from access import require_registered_user
-from language_storage import load_user_language
-from translations import translate
 
 
 # /settings
