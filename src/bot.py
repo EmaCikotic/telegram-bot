@@ -79,8 +79,12 @@ def format_job(advert, user_language="en"):
 # /start
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_chat.type != "private":
+        user_language = await asyncio.to_thread(
+            load_user_language, update.effective_user.id
+        )
+
         await update.effective_message.reply_text(
-            "Please message me in a private chat to use the bot."
+            translate(user_language, "private_chat_required")
         )
         return
 

@@ -80,14 +80,18 @@ async def minpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await require_registered_user(update):
         return
 
+    user_language = await asyncio.to_thread(
+        load_user_language, update.effective_user.id
+    )
+
     if len(context.args) != 1:
-        await update.message.reply_text("Usage: /minpay 10")
+        await update.message.reply_text(translate(user_language, "minpay_usage"))
         return
 
     try:
         min_pay = float(context.args[0])
     except ValueError:
-        await update.message.reply_text("Enter a number, for example: /minpay 10")
+        await update.message.reply_text(translate(user_language, "minpay_number"))
         return
 
     filters = await asyncio.to_thread(
@@ -97,7 +101,7 @@ async def minpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if min_pay < 0 or min_pay > filters["max_pay"] or not math.isfinite(min_pay):
         await update.message.reply_text(
-            f"The minmum hourly wage has to be a finite number between zero and the current maximum:{filters['max_pay']}"
+            translate(user_language, "minpay_invalid").format(max_pay=filters["max_pay"])
         )
         return
 
@@ -110,7 +114,7 @@ async def minpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
         filters,
     )
 
-    await update.message.reply_text(f"Minimum pay set to €{min_pay:g}/hour (net).")
+    await update.message.reply_text(translate(user_language, "minpay_saved").format(pay=min_pay))
 
 
 # /maxpay update
@@ -118,14 +122,18 @@ async def maxpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await require_registered_user(update):
         return
 
+    user_language = await asyncio.to_thread(
+        load_user_language, update.effective_user.id
+    )
+
     if len(context.args) != 1:
-        await update.message.reply_text("Usage: /maxpay 20")
+        await update.message.reply_text(translate(user_language, "maxpay_usage"))
         return
 
     try:
         max_pay = float(context.args[0])
     except ValueError:
-        await update.message.reply_text("Enter a number, for example: /maxpay 100")
+        await update.message.reply_text(translate(user_language, "maxpay_number"))
         return
 
     filters = await asyncio.to_thread(
@@ -135,7 +143,7 @@ async def maxpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if max_pay < 0 or max_pay < filters["min_pay"] or not math.isfinite(max_pay):
         await update.message.reply_text(
-            f"The maximum must be finite and at least the current minimum: {filters['min_pay']}"
+            translate(user_language, "maxpay_invalid").format(min_pay=filters["min_pay"])
         )
         return
 
@@ -148,7 +156,7 @@ async def maxpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
         filters,
     )
 
-    await update.message.reply_text(f"Maximal pay set to €{max_pay:g}/hour (net).")
+    await update.message.reply_text(translate(user_language, "maxpay_saved").format(pay=max_pay))
 
 
 # /location update
@@ -156,18 +164,22 @@ async def location(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await require_registered_user(update):
         return
 
+    user_language = await asyncio.to_thread(
+        load_user_language, update.effective_user.id
+    )
+
     choices = ", ".join(location_options)
 
     if len(context.args) != 1:
         await update.message.reply_text(
-            f"Usage: /location <area>\nAvailable: {choices}"
+            translate(user_language, "location_usage").format(choices=choices)
         )
         return
 
     choice = context.args[0].lower()
 
     if choice not in location_options:
-        await update.message.reply_text(f"Unknown location.\nAvailable: {choices}")
+        await update.message.reply_text(translate(user_language, "location_unknown").format(choices=choices))
         return
 
     filters = await asyncio.to_thread(
@@ -182,7 +194,7 @@ async def location(update: Update, context: ContextTypes.DEFAULT_TYPE):
         filters,
     )
 
-    await update.message.reply_text(f"Location set to: {choice}. Use /jobs to search.")
+    await update.message.reply_text(translate(user_language, "location_saved").format(area=choice))
 
 
 # /resetfilters
@@ -190,8 +202,12 @@ async def resetfilters(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await require_registered_user(update):
         return
 
+    user_language = await asyncio.to_thread(
+        load_user_language, update.effective_user.id
+    )
+
     if len(context.args) != 0:
-        await update.message.reply_text("Usage: /resetfilters")
+        await update.message.reply_text(translate(user_language, "resetfilters_usage"))
         return
 
     # get the default filters
@@ -204,5 +220,5 @@ async def resetfilters(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
     await update.message.reply_text(
-        "Filters reset to default. Use /settings to view them "
+        translate(user_language, "resetfilters_saved")
     )

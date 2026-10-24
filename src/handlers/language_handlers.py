@@ -43,18 +43,17 @@ async def language_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     query = update.callback_query
+    await query.answer()
     selected_language = query.data.split(":", 1)[1]
 
     if selected_language not in ("en", "sl"):
-        await query.answer("Invalid selection.", show_alert=True)
+        user_language = await asyncio.to_thread(
+            load_user_language, update.effective_user.id
+        )
+        await query.edit_message_text(translate(user_language, "invalid_selection"))
         return
 
-    await query.answer()
-
     await asyncio.to_thread(
-        save_user_language,
-        update.effective_user.id,
-        selected_language,
+        save_user_language, update.effective_user.id, selected_language
     )
-
     await query.edit_message_text(translate(selected_language, "language_saved"))
