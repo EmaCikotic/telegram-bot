@@ -10,7 +10,7 @@ TRANSLATIONS = {
             "/location — choose an area\n"
             "/minpay — set minimum net hourly pay\n"
             "/maxpay — set maximum net hourly pay\n"
-            "/source — choose job sources\n"
+            "/source — choose job source/s\n"
             "/language — choose your language\n"
             "/subscribe — enable daily alerts\n"
             "/unsubscribe — pause daily alerts\n"
@@ -25,7 +25,7 @@ TRANSLATIONS = {
             "Minimum pay: €{min_pay}/hour\n"
             "Maximum pay: €{max_pay}/hour"
         ),
-        "jobs_searching": "Looking for jobs on your selected sources...",
+        "jobs_searching": "Looking for jobs on your selected source/s...",
         "jobs_found": "Found {count} matching listings.",
         "unknown_source": "Unknown source",
         "job_listing": (
