@@ -12,7 +12,8 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. 
 - `/language` — choose English or Slovenian
 - Saved source and language preferences for each user
 - Telegram command menu with English and Slovenian descriptions
-- Editable net hourly pay, location, and category filters
+- Editable net hourly pay and location filters
+- Multiple category/subcategory selections with Save and Cancel
 - Personal settings and history stored in Supabase
 - Daily alerts skip previously recorded listings
 - Private-chat access for registered users
@@ -25,12 +26,24 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. 
 - `/maxpay 20` — set maximum net hourly pay
 - `/location obala` — choose an area
 - `/location all` — search all locations
-- `/categories` — choose a category or subcategory using Slovenian buttons
+- `/categories` — select multiple categories or subcategories
 - `/resetfilters` — restore defaults
 
 Filters are saved separately for each user and used by both `/jobs` and daily alerts.
 
-Category selection replaces the previous selection. Users can select one whole group or one subcategory at a time.
+### Multiple category selection
+
+Open `/categories` to edit a temporary draft of your current selection. You can select subcategories from different groups or toggle a whole group at once.
+
+- Green buttons: the item or whole group is selected.
+- Blue group buttons: some of the group's subcategories are selected.
+- Default buttons: nothing is selected.
+- **Save selection** applies the draft to searches and daily alerts.
+- **Cancel** discards the draft and keeps the saved filters.
+
+Choose at least one subcategory before saving. Matching jobs can belong to any selected category; they do not need to match every selection.
+
+Opening another category menu invalidates the previous one. Drafts are temporary and are lost if the bot restarts; saved selections remain in Supabase. Button colors depend on Telegram client support, while category names remain Slovenian in both interface languages.
 
 ### Differences between sources
 
@@ -75,7 +88,7 @@ Existing users can send `/start` once to initialize their menu. Telegram languag
 ```text
 telegram-bot/
 ├── .github/workflows/daily-jobs.yml
-├── data/                         # Legacy files and migration inputs; ignored by Git
+├── data/                         # Legacy files and announcement delivery log; ignored by Git
 ├── src/
 │   ├── bot.py                    # Startup, commands, and job sending
 │   ├── daily_jobs.py             # Standalone daily runner
@@ -105,12 +118,14 @@ telegram-bot/
 │   │       └── mjob_locations.py
 │   ├── localization/
 │   │   └── translations.py
-│   ├── scripts/                  # Catalogue refresh and legacy migrations
+│   ├── scripts/                  # Announcements, catalogue refresh, and migrations
+│   │   ├── announce_update.py
 │   │   ├── add_user.py
 │   │   ├── extract_categories.py
 │   │   ├── migrate_filters.py
 │   │   └── migrate_history.py
 │   └── tests/                    # Manual connection, search, and language checks
+│       ├── test_category_selection.py
 │       ├── test_database.py
 │       ├── test_job_search_mjob.py
 │       ├── test_language.py
@@ -137,7 +152,7 @@ SUPABASE_URL=your_project_url
 SUPABASE_SECRET_KEY=your_secret_key
 ```
 
-Legacy setup scripts may also require `OWNER_USER_ID` and `TELEGRAM_CHAT_ID`. Normal user registration happens through `/start`.
+Legacy setup scripts may also require `OWNER_USER_ID` and `TELEGRAM_CHAT_ID`. Announcement test mode uses `OWNER_USER_ID` to identify the test recipient. Normal user registration happens through `/start`.
 
 Supabase requires these tables:
 
@@ -216,6 +231,30 @@ For a manual check, select **Actions → Daily job alerts → Run workflow**.
 
 `/unsubscribe` pauses that user's daily alerts, including runs through GitHub Actions. Render handles interactive commands independently of the daily workflow.
 
+## Update announcements
+
+Feature announcements are sent manually with `src/scripts/announce_update.py`, using each registered user's saved language. They are separate from job-alert subscriptions; `/unsubscribe` currently pauses job alerts only. A separate announcement opt-out is planned.
+
+For each update:
+
+1. Set a new `ANNOUNCEMENT_ID` and write the English and Slovenian entries in `MESSAGES`.
+2. Set the script's main block to `asyncio.run(send_test_announcements())` and run it to send only to the configured owner.
+3. After checking the message, change the main block to `asyncio.run(send_announcement_to_users())` to broadcast.
+
+Run the script as a module from the repository root in PowerShell:
+
+```powershell
+Push-Location .\src
+python -m scripts.announce_update
+Pop-Location
+```
+
+Check the main block before running: it controls whether this is a test or a real broadcast. Running the file directly with the editor's Run button does not use the same module import path.
+
+Successful broadcasts are recorded per announcement and user in `data/announcement-history.json`. Keep this file private and preserve it between runs. Rerunning the same announcement ID skips recorded deliveries; failed deliveries can be retried. Test messages are not recorded as broadcast deliveries.
+
+Tracking is local, so run broadcasts from one computer and one process at a time. A crash between sending and recording can still result in a duplicate on retry. Committing or deploying the script does not run it automatically. Admin commands and shared database delivery tracking are not implemented yet.
+
 ## Testing status
 
 Verified:
@@ -236,10 +275,13 @@ Verified:
 - Slovenian daily no-new-jobs message
 - Command menu and description changes after switching language
 - Static translation checks for duplicate/missing keys and placeholders
+- Category-selection round-trip checks for mixed groups and whole-group deselection
+- Hosted multiple-category menu with selection indicators
 
 Still to verify:
 
 - Complete first-time subscription setup with a second person
+- Final hosted checks for multi-group Save, Cancel, expired menus, and matching searches
 - Isolation of settings and history between users
 - Category and location mapping accuracy across more selections
 - Remaining daily-alert variants and source-failure messages in both languages
@@ -251,8 +293,7 @@ Still to verify:
 - Complete remaining language and error-path testing
 - Detect the initial language from Telegram, preserving manual overrides
 - Consider generating translations once through an API for additional languages
-- Add admin-controlled, localized update announcements with an opt-out
-- Allow multiple category selection
+- Add an admin announcement interface, separate opt-out, and shared delivery tracking
 - Let users choose their daily alert time and timezone
 - Complete multi-user testing and refine source mappings
 - Improve category selection across the different source catalogues

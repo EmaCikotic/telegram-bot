@@ -7,24 +7,28 @@ from storage.database import get_database
 from telegram import Bot
 from telegram.error import TelegramError
 
-ANNOUNCEMENT_ID = "language-menu-update"
+ANNOUNCEMENT_ID = "multiple-categories-update"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DELIVERY_FILE = PROJECT_ROOT / "data" / "announcement-history.json"
 
 MESSAGES = {
     "en": (
-        "Hey sexy 😎 Your job hunt just got an upgrade.\n\n"
-        "🌍 English or Slovenian? Pick your language with /language.\n\n"
-        "☰ No more memorizing commands. Send /start once, then open "
-        "Menu beside the message box or type /.\n\n"
-        "Now go find a job that deserves you. 💅"
+        "📣 UPDATE ANNOUNCEMENT\n\n"
+        "You can now choose multiple job categories!\n\n"
+        "Open /categories, select the categories or subcategories "
+        "you want, then press Save selection.\n\n"
+        "🟩 Fully selected\n"
+        "🟦 Partly selected\n\n"
+        "Your saved choices apply to searches and daily alerts. 💅"
     ),
     "sl": (
-        "Hej, seksi 😎 Iskanje šihta je dobilo nadgradnjo.\n\n"
-        "🌍 Slovenščina ali angleščina? Izberi jezik z /language.\n\n"
-        "☰ Nič več učenja ukazov na pamet. Enkrat pošlji /start, nato "
-        "odpri meni ob polju za sporočilo ali vpiši /.\n\n"
-        "Zdaj pa poišči šiht, ki si te zasluži. 💅"
+        "📣 OBVESTILO O POSODOBITVI\n\n"
+        "Zdaj lahko izbereš več kategorij dela!\n\n"
+        "Odpri /categories, označi želene kategorije ali "
+        "podkategorije in pritisni Shrani izbiro.\n\n"
+        "🟩 V celoti izbrano\n"
+        "🟦 Delno izbrano\n\n"
+        "Shranjena izbira velja za iskanje in dnevna obvestila. 💅"
     ),
 }
 
@@ -137,4 +141,14 @@ async def send_announcement_to_users():
 
 
 if __name__ == "__main__":
-     asyncio.run(send_announcement_to_users())
+    # test:
+    # Push-Location .\src
+    # python -m scripts.announce_update
+    # Pop-Location
+    # asyncio.run(send_test_announcements())
+
+    # send to users:
+    # Push-Location .\src
+    # python -m scripts.announce_update
+    # Pop-Location
+    asyncio.run(send_announcement_to_users())
