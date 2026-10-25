@@ -9,8 +9,9 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. 
 - `/subscribe` — enable daily alerts
 - `/unsubscribe` — pause alerts without losing history
 - `/source` — choose e-Študentski Servis, Mjob, or both
+- `/jobtype` — view job-type options; regular jobs are coming soon
 - `/language` — choose English or Slovenian
-- Saved source and language preferences for each user
+- Saved source, language, and job-type preferences for each user
 - Telegram command menu with English and Slovenian descriptions
 - Editable net hourly pay and location filters
 - Multiple category/subcategory selections with Save and Cancel
@@ -30,6 +31,18 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. 
 - `/resetfilters` — restore defaults
 
 Filters are saved separately for each user and used by both `/jobs` and daily alerts.
+
+### Job-type preference
+
+Use `/jobtype` to view the available job types:
+
+- **Student jobs** — available and selected by default for existing and new users.
+- **Regular jobs** — coming soon.
+- **Student and regular jobs** — coming soon.
+
+The choice is stored in `user_filters.job_types` and displayed by `/settings`. Selecting a coming-soon option shows an explanation without changing the saved preference.
+
+Both current sources provide student jobs only. Search safeguards block student-source requests for regular-only preferences. Regular-job scraping is not implemented; the stored preference prepares the bot for future sources. The preference describes the jobs a user wants, not whether they personally have student status.
 
 ### Multiple category selection
 
@@ -61,7 +74,7 @@ The sources use different category catalogues and geographic boundaries. Mjob us
 
 Open the bot in a private Telegram chat and send `/start`.
 
-Choose your language with `/language` and your job sources with `/source`. Set your filters, then use `/jobs` for an immediate search or `/subscribe` for daily alerts.
+Choose your language with `/language` and your job sources with `/source`. Use `/jobtype` to view job-type availability. Set your filters, then use `/jobs` for an immediate search or `/subscribe` for daily alerts.
 
 On initial subscription setup, current matching listings are recorded without being sent. Later checks send newly found listings. Re-subscribing preserves existing history.
 
@@ -98,6 +111,7 @@ telegram-bot/
 │   │   ├── command_menu.py
 │   │   ├── category_handlers.py
 │   │   ├── filter_handlers.py
+│   │   ├── job_type_handlers.py
 │   │   ├── language_handlers.py
 │   │   └── source_handlers.py
 │   ├── storage/
@@ -128,6 +142,7 @@ telegram-bot/
 │       ├── test_category_selection.py
 │       ├── test_database.py
 │       ├── test_job_search_mjob.py
+│       ├── test_job_types.py
 │       ├── test_language.py
 │       └── test_translations.py
 ├── .env                          # Local credentials; ignored by Git
@@ -157,7 +172,7 @@ Legacy setup scripts may also require `OWNER_USER_ID` and `TELEGRAM_CHAT_ID`. An
 Supabase requires these tables:
 
 - `bot_users` — user IDs, chat IDs, saved language, subscription status, and legacy initial setup flag
-- `user_filters` — each user's saved filters and source selection
+- `user_filters` — each user's saved filters, selected sources, and job types (`student` by default)
 - `seen_jobs` — history identified by user, source, and job ID
 - `user_source_state` — per-user source initialization markers
 
@@ -277,8 +292,12 @@ Verified:
 - Static translation checks for duplicate/missing keys and placeholders
 - Category-selection round-trip checks for mixed groups and whole-group deselection
 - Hosted multiple-category menu with selection indicators
+- Job-type safeguard tests confirming regular-only requests do not fetch student listings
 
 Still to verify:
+
+- Hosted `/jobtype` buttons, coming-soon alerts, and settings display in both languages
+- Refreshed command menu includes `/jobtype` after `/start`
 
 - Complete first-time subscription setup with a second person
 - Final hosted checks for multi-group Save, Cancel, expired menus, and matching searches
@@ -297,4 +316,4 @@ Still to verify:
 - Let users choose their daily alert time and timezone
 - Complete multi-user testing and refine source mappings
 - Improve category selection across the different source catalogues
-- Consider regular-job sources such as Zavod, MojeDelo, and Adecco
+- Add suitable regular-job sources, then enable Regular and Both job-type options
