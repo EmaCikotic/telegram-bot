@@ -14,6 +14,7 @@ COMMAND_DESCRIPTIONS = {
         "subscribe": "Enable daily alerts",
         "unsubscribe": "Pause daily alerts",
         "resetfilters": "Restore default filters",
+        "jobtype": "Choose job types",
     },
     "sl": {
         "start": "Dobrodošlica in navodila",
@@ -28,6 +29,7 @@ COMMAND_DESCRIPTIONS = {
         "subscribe": "Vključite dnevna obvestila",
         "unsubscribe": "Ustavite dnevna obvestila",
         "resetfilters": "Obnovite privzete filtre",
+        "jobtype": "Izberite vrsto zaposlitve",
     },
 }
 

@@ -15,10 +15,12 @@ TRANSLATIONS = {
             "/subscribe — enable daily alerts\n"
             "/unsubscribe — pause daily alerts\n"
             "/resetfilters — restore default filters"
+            "/jobtype — choose student or regular jobs\n"
         ),
         "all_locations": "All locations",
         "all_categories": "All categories",
         "settings": (
+            "Job types: {job_types}\n"
             "Sources: {sources}\n"
             "Locations: {locations}\n"
             "Categories: {categories}\n"
@@ -49,12 +51,10 @@ TRANSLATIONS = {
             "Some listings could not be checked or sent. Please try again later."
         ),
         "alerts_no_new": "Daily check complete: no new jobs found.",
-        "subscription_preparing": "Pripravljam zgodovino za vir {source}...",
-        "subscription_failed": (
-            "Naročnine ni bilo mogoče nastaviti. Poskusite /subscribe znova pozneje."
-        ),
-        "subscription_enabled": "Dnevna obvestila so vključena.",
-        "subscription_disabled": "Dnevna obvestila so ustavljena.",
+        "subscription_preparing": "Preparing history for {source}...",
+        "subscription_failed": "Could not complete subscription setup. Please try /subscribe again later.",
+        "subscription_enabled": "Daily alerts enabled.",
+        "subscription_disabled": "Daily alerts paused.",
         "category_choose": "Choose a job category:",
         "category_unavailable": "This category is no longer available. Use /categories.",
         "category_select_whole": "Select the whole category",
@@ -90,6 +90,13 @@ TRANSLATIONS = {
         "category_selection_saved": "Categories saved. Use /settings to review them or /jobs to search.",
         "category_selection_cancelled": "Selection cancelled. Your saved categories are unchanged.",
         "category_selection_empty": "Select at least one category before saving.",
+        "job_type_student": "Student jobs",
+        "job_type_regular": "Regular jobs",
+        "job_types_choose": "Choose the jobs you want:",
+        "job_types_both": "Student and regular jobs",
+        "job_types_coming_soon": "{label} — coming soon",
+        "job_types_unavailable": "Regular-job sources are not available yet. Your preference has not changed.",
+        "job_types_saved": "Saved job preference: {job_types}",
     },
     "sl": {
         "choose_language": "Izberi jezik:",
@@ -107,10 +114,12 @@ TRANSLATIONS = {
             "/subscribe — vključite dnevna obvestila\n"
             "/unsubscribe — ustavite dnevna obvestila\n"
             "/resetfilters — obnovite privzete filtre"
+            "/jobtype — izberite študentska dela ali redne zaposlitve\n"
         ),
         "all_locations": "Vse lokacije",
         "all_categories": "Vse kategorije",
         "settings": (
+            "Vrste zaposlitve: {job_types}\n"
             "Viri: {sources}\n"
             "Lokacije: {locations}\n"
             "Kategorije: {categories}\n"
@@ -186,6 +195,13 @@ TRANSLATIONS = {
         "category_selection_saved": "Kategorije so shranjene. Preverite jih z /settings ali poiščite dela z /jobs.",
         "category_selection_cancelled": "Izbira je preklicana. Shranjene kategorije ostajajo nespremenjene.",
         "category_selection_empty": "Pred shranjevanjem izberite vsaj eno kategorijo.",
+        "job_type_student": "Študentska dela",
+        "job_type_regular": "Redne zaposlitve",
+        "job_types_choose": "Izberite, katera dela želite iskati:",
+        "job_types_both": "Študentska dela in redne zaposlitve",
+        "job_types_coming_soon": "{label} — kmalu",
+        "job_types_unavailable": "Viri za redne zaposlitve še niso na voljo. Vaša izbira ostaja nespremenjena.",
+        "job_types_saved": "Shranjena izbira: {job_types}",
     },
 }
 

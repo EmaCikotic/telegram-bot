@@ -18,7 +18,16 @@ from sources.mjob.mjob_scraper import (
 from sources.studentski.scraper import build_search_url, fetch_student_jobs
 
 
+# safe guard
+def require_student_jobs(filters):
+    job_types = filters.get("job_types", ["student"])
+
+    if "student" not in job_types:
+        raise ValueError("These sources provide student jobs only.")
+
+
 def search_studentski_servis(filters):
+    require_student_jobs(filters)
     ads = fetch_student_jobs(build_search_url(filters))
     return [
         {
@@ -31,6 +40,7 @@ def search_studentski_servis(filters):
 
 
 def search_mjob(filters):
+    require_student_jobs(filters)
     # Validate categories before requesting pages. Unsupported individual
     # categories must not turn into an unrestricted Mjob search.
     selected_ids = get_mjob_category_ids(filters["categories"])

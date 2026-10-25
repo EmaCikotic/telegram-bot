@@ -39,7 +39,7 @@ def load_database_filters(user_id):
 
     result = (
         database.table("user_filters")
-        .select("categories, regions, min_pay, max_pay, sources")
+        .select("categories, regions, min_pay, max_pay, sources, job_types")
         .eq("telegram_user_id", user_id)
         .execute()
     )

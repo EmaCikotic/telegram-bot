@@ -14,8 +14,9 @@ default_filters = {
     "min_pay": 7.73,
     "max_pay": 31,
     "sources": ["studentski-servis", "mjob"],
+    "job_types": ["student"],
 }
- 
+
 
 test_filters = {
     "categories": ["004", "A832", "A210", "A055", "A078", "A090", "A095"],

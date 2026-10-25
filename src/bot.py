@@ -13,6 +13,7 @@ from handlers.category_handlers import (
 )
 from handlers.command_menu import update_command_menu
 from handlers.filter_handlers import location, maxpay, minpay, resetfilters, settings
+from handlers.job_type_handlers import jobtype, jobtype_callback
 from handlers.language_handlers import language, language_callback
 from handlers.source_handlers import source_callback, sources
 from job_search import search_job_sources, search_mjob, search_studentski_servis
@@ -395,6 +396,13 @@ def main():
         CallbackQueryHandler(
             category_actions,
             pattern=r"^category_(save|cancel)$",
+        )
+    )
+    app.add_handler(CommandHandler("jobtype", jobtype))
+    app.add_handler(
+        CallbackQueryHandler(
+            jobtype_callback,
+            pattern=r"^jobtype:(student|regular|both)$",
         )
     )
 

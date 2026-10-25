@@ -64,8 +64,13 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
     }
 
     source_text = ", ".join(source_labels[source] for source in filters["sources"])
+    job_type_text = ", ".join(
+        translate(user_language, f"job_type_{job_type}")
+        for job_type in filters["job_types"]
+    )
 
     message = translate(user_language, "settings").format(
+        job_types=job_type_text,
         sources=source_text,
         locations=location_text,
         categories=category_text,
@@ -101,7 +106,9 @@ async def minpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if min_pay < 0 or min_pay > filters["max_pay"] or not math.isfinite(min_pay):
         await update.message.reply_text(
-            translate(user_language, "minpay_invalid").format(max_pay=filters["max_pay"])
+            translate(user_language, "minpay_invalid").format(
+                max_pay=filters["max_pay"]
+            )
         )
         return
 
@@ -114,7 +121,9 @@ async def minpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
         filters,
     )
 
-    await update.message.reply_text(translate(user_language, "minpay_saved").format(pay=min_pay))
+    await update.message.reply_text(
+        translate(user_language, "minpay_saved").format(pay=min_pay)
+    )
 
 
 # /maxpay update
@@ -143,7 +152,9 @@ async def maxpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if max_pay < 0 or max_pay < filters["min_pay"] or not math.isfinite(max_pay):
         await update.message.reply_text(
-            translate(user_language, "maxpay_invalid").format(min_pay=filters["min_pay"])
+            translate(user_language, "maxpay_invalid").format(
+                min_pay=filters["min_pay"]
+            )
         )
         return
 
@@ -156,7 +167,9 @@ async def maxpay(update: Update, context: ContextTypes.DEFAULT_TYPE):
         filters,
     )
 
-    await update.message.reply_text(translate(user_language, "maxpay_saved").format(pay=max_pay))
+    await update.message.reply_text(
+        translate(user_language, "maxpay_saved").format(pay=max_pay)
+    )
 
 
 # /location update
@@ -179,7 +192,9 @@ async def location(update: Update, context: ContextTypes.DEFAULT_TYPE):
     choice = context.args[0].lower()
 
     if choice not in location_options:
-        await update.message.reply_text(translate(user_language, "location_unknown").format(choices=choices))
+        await update.message.reply_text(
+            translate(user_language, "location_unknown").format(choices=choices)
+        )
         return
 
     filters = await asyncio.to_thread(
@@ -194,7 +209,9 @@ async def location(update: Update, context: ContextTypes.DEFAULT_TYPE):
         filters,
     )
 
-    await update.message.reply_text(translate(user_language, "location_saved").format(area=choice))
+    await update.message.reply_text(
+        translate(user_language, "location_saved").format(area=choice)
+    )
 
 
 # /resetfilters
@@ -219,6 +236,4 @@ async def resetfilters(update: Update, context: ContextTypes.DEFAULT_TYPE):
         filters,
     )
 
-    await update.message.reply_text(
-        translate(user_language, "resetfilters_saved")
-    )
+    await update.message.reply_text(translate(user_language, "resetfilters_saved"))
