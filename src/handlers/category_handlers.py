@@ -59,15 +59,16 @@ def category_keyboard(selected, user_language):
     for code, group in category_groups.items():
         selected_count = len(set(group["children"]) & selected)
         if selected_count == len(group["children"]):
-            marker = "✅"
+            style = "success"
         elif selected_count > 0:
-            marker = "◐"
+            style = "primary"
         else:
-            marker = "⬜"
+            style = None
 
         button = InlineKeyboardButton(
-            text=f"{marker} {group['name']}",
+            text=group["name"],
             callback_data=f"category:{code}",
+            style=style,
         )
         keyboard.append([button])
 
@@ -91,29 +92,24 @@ def subcategory_keyboard(group_code, selected, user_language):
 
     # select the whole category
     all_selected = set(group["children"]).issubset(selected)
-    marker = "✅" if all_selected else "⬜"
 
     keyboard.append(
         [
             InlineKeyboardButton(
-                text=(f"{marker} {translate(user_language, 'category_select_whole')}"),
+                text=translate(user_language, "category_select_whole"),
                 callback_data=f"select_category:{group_code}",
+                style="success" if all_selected else None,
             )
         ]
     )
 
     for child_code, child_name in group["children"].items():
-        if child_code in selected:
-            marker = "✅"
-        else:
-            marker = "⬜"
-
         button = InlineKeyboardButton(
-            text=f"{marker} {child_name}",
+            text=child_name,
             callback_data=f"select_category:{group_code}:{child_code}",
+            style="success" if child_code in selected else None,
         )
         keyboard.append([button])
-
     keyboard.append(
         [
             InlineKeyboardButton(
