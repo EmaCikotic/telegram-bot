@@ -5,7 +5,13 @@ from pathlib import Path
 
 from access import require_registered_user
 from dotenv import load_dotenv
-from handlers.category_handlers import categories, category_callback, select_category
+from handlers.category_handlers import (
+    categories,
+    category_actions,
+    category_callback,
+    select_category,
+)
+from handlers.command_menu import update_command_menu
 from handlers.filter_handlers import location, maxpay, minpay, resetfilters, settings
 from handlers.language_handlers import language, language_callback
 from handlers.source_handlers import source_callback, sources
@@ -29,7 +35,8 @@ from telegram.ext import (
     CommandHandler,
     ContextTypes,
 )
-from handlers.command_menu import update_command_menu
+
+logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # finds the folder
 # STATE_FILE = (
@@ -101,10 +108,10 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
     await update_command_menu(
-                context.bot,
-                update.effective_chat.id,
-                user_language,
-            )
+        context.bot,
+        update.effective_chat.id,
+        user_language,
+    )
     await update.effective_message.reply_text(translate(user_language, "welcome"))
 
 
@@ -295,7 +302,7 @@ async def send_jobs_to_user(bot, user_id, chat_id):
                     )
                 except TelegramError:
                     had_problem = True
-                    logging.exception(
+                    logger.exception(
                         "Could not send %s job %s to user %s",
                         source,
                         job_id,
@@ -315,7 +322,7 @@ async def send_jobs_to_user(bot, user_id, chat_id):
 
         except Exception:
             had_problem = True
-            logging.exception("%s alerts failed for user %s", source, user_id)
+            logger.exception("%s alerts failed for user %s", source, user_id)
 
     if baseline_created:
         await bot.send_message(
@@ -382,6 +389,12 @@ def main():
         CallbackQueryHandler(
             language_callback,
             pattern=r"^language:(en|sl)$",
+        )
+    )
+    app.add_handler(
+        CallbackQueryHandler(
+            category_actions,
+            pattern=r"^category_(save|cancel)$",
         )
     )
 

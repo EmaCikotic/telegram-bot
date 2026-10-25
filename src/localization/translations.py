@@ -84,6 +84,12 @@ TRANSLATIONS = {
         "sources_both": "Both sources",
         "sources_only": "{source} only",
         "sources_saved": "Saved sources: {sources}",
+        "category_save": "Save selection",
+        "category_cancel": "Cancel",
+        "category_menu_expired": "This menu has expired. Open /categories again.",
+        "category_selection_saved": "Categories saved. Use /settings to review them or /jobs to search.",
+        "category_selection_cancelled": "Selection cancelled. Your saved categories are unchanged.",
+        "category_selection_empty": "Select at least one category before saving.",
     },
     "sl": {
         "choose_language": "Izberi jezik:",
@@ -174,6 +180,12 @@ TRANSLATIONS = {
         "sources_both": "Oba vira",
         "sources_only": "Samo {source}",
         "sources_saved": "Shranjeni viri: {sources}",
+        "category_save": "Shrani izbiro",
+        "category_cancel": "Prekliči",
+        "category_menu_expired": "Ta meni ni več veljaven. Znova odprite /categories.",
+        "category_selection_saved": "Kategorije so shranjene. Preverite jih z /settings ali poiščite dela z /jobs.",
+        "category_selection_cancelled": "Izbira je preklicana. Shranjene kategorije ostajajo nespremenjene.",
+        "category_selection_empty": "Pred shranjevanjem izberite vsaj eno kategorijo.",
     },
 }
 

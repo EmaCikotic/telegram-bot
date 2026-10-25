@@ -65,3 +65,17 @@ def save_database_filters(user_id, filters):
         raise RuntimeError("No filter row found for this user.")
 
     return result.data[0]
+
+
+def save_database_categories(user_id, category_codes):
+    database = get_database()
+
+    result = (
+        database.table("user_filters")
+        .update({"categories": category_codes})
+        .eq("telegram_user_id", user_id)
+        .execute()
+    )
+
+    if not result.data:
+        raise RuntimeError("User filters not found.")
