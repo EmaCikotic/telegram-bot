@@ -14,7 +14,7 @@ TRANSLATIONS = {
             "/language — choose your language\n"
             "/subscribe — enable daily alerts\n"
             "/unsubscribe — pause daily alerts\n"
-            "/resetfilters — restore default filters"
+            "/resetfilters — restore default filters\n"
             "/jobtype — choose student or regular jobs\n"
         ),
         "all_locations": "All locations",
@@ -113,7 +113,7 @@ TRANSLATIONS = {
             "/language — izberite jezik\n"
             "/subscribe — vključite dnevna obvestila\n"
             "/unsubscribe — ustavite dnevna obvestila\n"
-            "/resetfilters — obnovite privzete filtre"
+            "/resetfilters — obnovite privzete filtre\n"
             "/jobtype — izberite študentska dela ali redne zaposlitve\n"
         ),
         "all_locations": "Vse lokacije",
