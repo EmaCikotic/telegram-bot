@@ -5,6 +5,7 @@ TRANSLATIONS = {
         "welcome": (
             "Welcome! Choose your filters and find student jobs.\n\n"
             "/jobs — search jobs\n"
+            "/alerttime — choose your daily alert time\n"
             "/settings — view your filters\n"
             "/categories — choose a job category\n"
             "/location — choose an area\n"
@@ -114,6 +115,7 @@ TRANSLATIONS = {
         "welcome": (
             "Dobrodošli! Izberite filtre in poiščite študentsko delo.\n\n"
             "/jobs — poiščite dela\n"
+            "/alerttime — izberite čas dnevnih obvestil\n"
             "/settings — oglejte si filtre\n"
             "/categories — izberite kategorijo dela\n"
             "/location — izberite območje\n"
