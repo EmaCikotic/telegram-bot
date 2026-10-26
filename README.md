@@ -8,6 +8,7 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. 
 - `/jobs` — search selected job sources using saved filters
 - `/subscribe` — enable daily alerts
 - `/unsubscribe` — pause alerts without losing history
+- `/alerttime` — view or change your preferred daily alert time
 - `/source` — choose e-Študentski Servis, Mjob, or both
 - `/jobtype` — view job-type options; regular jobs are coming soon
 - `/language` — choose English or Slovenian
@@ -107,18 +108,21 @@ telegram-bot/
 │   ├── daily_jobs.py             # Standalone daily runner
 │   ├── access.py                 # Registration and private-chat checks
 │   ├── job_search.py             # Searches selected sources
+│   ├── scheduling.py             # Timezone-aware due-date calculation
 │   ├── handlers/
 │   │   ├── command_menu.py
 │   │   ├── category_handlers.py
 │   │   ├── filter_handlers.py
 │   │   ├── job_type_handlers.py
 │   │   ├── language_handlers.py
+│   │   ├── schedule_handlers.py
 │   │   └── source_handlers.py
 │   ├── storage/
 │   │   ├── database.py
 │   │   ├── filter_storage.py
 │   │   ├── history_storage.py
 │   │   ├── language_storage.py
+│   │   ├── schedule_storage.py
 │   │   ├── subscription_storage.py
 │   │   └── user_storage.py
 │   ├── sources/
@@ -139,6 +143,9 @@ telegram-bot/
 │   │   ├── migrate_filters.py
 │   │   └── migrate_history.py
 │   └── tests/                    # Manual connection, search, and language checks
+│       ├── test_alert_time.py
+│       ├── test_scheduling.py
+│       ├── test_scheduled_alerts.py
 │       ├── test_category_selection.py
 │       ├── test_database.py
 │       ├── test_job_search_mjob.py
@@ -171,10 +178,13 @@ Legacy setup scripts may also require `OWNER_USER_ID` and `TELEGRAM_CHAT_ID`. An
 
 Supabase requires these tables:
 
-- `bot_users` — user IDs, chat IDs, saved language, subscription status, and legacy initial setup flag
+- `bot_users` — user IDs, chat IDs, saved language, subscription status, preferred alert time/timezone, and legacy initial setup flag
 - `user_filters` — each user's saved filters, selected sources, and job types (`student` by default)
 - `seen_jobs` — history identified by user, source, and job ID
 - `user_source_state` — per-user source initialization markers
+- `daily_alert_runs` — reservations and completion records per user and local date
+
+Scheduling also requires the `claim_daily_alert(bigint, date)` database function. Grant its execution only to the backend service role, with the required table permissions.
 
 Enable Row Level Security and grant the backend service role the permissions required by the storage functions.
 
@@ -198,7 +208,7 @@ Run one real alert check:
 python src/daily_jobs.py
 ```
 
-This checks all enabled subscriptions and can send Telegram messages. Avoid overlapping it with the scheduled run.
+This checks enabled subscriptions and processes only users whose chosen time has arrived and whose daily check can be claimed. It can send real Telegram messages. It does not force another check for users already completed today.
 
 ## Render hosting
 
@@ -222,17 +232,41 @@ Your computer does not need to remain on.
 
 ## Daily alerts
 
-cron-job.org triggers the GitHub Actions workflow daily at **12:00 Europe/Ljubljana**.
+cron-job.org triggers the GitHub Actions workflow **every 15 minutes**, at minutes **00, 15, 30, and 45**. Each run checks who is due; it does not send every subscriber a message every 15 minutes.
 
-Each run:
+### Choose an alert time
 
-1. Loads enabled subscriptions.
-2. Searches each user's selected sources using their saved filters.
-3. Initializes history for selected sources that have not been initialized yet.
-4. Sends unseen matching listings.
-5. Records successfully sent listings in Supabase.
+```text
+/alerttime          Show the current time and timezone
+/alerttime 9        Save 09:00
+/alerttime 18:30    Save 18:30
+```
 
-A source failure is logged without discarding the other source's results. If all checks succeed, no baseline was created, and no unseen listings are found, the bot sends a confirmation in the saved language.
+Hours must be 0–23 and minutes 0–59. `/settings` also displays the saved schedule.
+
+- The default is **12:00 Europe/Ljubljana**.
+- The timezone is stored per user but currently fixed to **Europe/Ljubljana** in the interface. Summer/winter time is handled using that timezone.
+- `/resetfilters` resets search preferences, not alert time.
+- Changing alert time does not enable alerts; use `/subscribe`.
+- Changing the time after today's successful check does not trigger a second check that day.
+
+A preference of 18:30 becomes eligible on the 18:30 check. A preference of 18:31 becomes eligible on the next available check, normally 18:45. GitHub startup, queuing, and fetching jobs can delay delivery further; the selected minute is not an exact delivery guarantee.
+
+### How a scheduled check works
+
+1. Load enabled subscriptions with their preferred times and timezones.
+2. Convert the current time into each user's timezone and skip users whose time has not arrived.
+3. Atomically claim the user's check for their local calendar date in Supabase.
+4. Skip completed checks and checks currently reserved by another runner.
+5. Search selected sources, initialize any missing source history, and send unseen matches.
+6. Record successfully sent listings in job history.
+7. Mark the daily check completed only when the sender reports success.
+
+If all checks succeed, no baseline was created, and no unseen listings are found, the bot sends a confirmation in the saved language. A completed daily check also includes a successful no-new-jobs result.
+
+Failed checks are not marked completed. Their reservations expire after **30 minutes**, allowing a later run to retry. Per-job history helps skip listings already recorded as sent. This is not an exactly-once delivery guarantee: a crash between sending a Telegram message and saving its history can still cause a duplicate on retry. Reservations also expire after 30 minutes even if a process is still running; long-running checks require further monitoring.
+
+Late runs can catch users whose time has already passed on the current local date. Historical missed days are not replayed. Users with future alert times are skipped without scraping jobs.
 
 Configure these repository secrets:
 
@@ -240,11 +274,11 @@ Configure these repository secrets:
 - `SUPABASE_URL`
 - `SUPABASE_SECRET_KEY`
 
-Keep `OWNER_USER_ID` configured if your workflow or remaining legacy code still references it.
+Keep `OWNER_USER_ID` configured if the workflow or remaining legacy code references it.
 
-For a manual check, select **Actions → Daily job alerts → Run workflow**.
+For a manual scheduler check, select **Actions → Daily job alerts → Run workflow**. It uses the same due-time and completion rules as automatic runs. Use `/jobs` for an immediate search regardless of the daily schedule.
 
-`/unsubscribe` pauses that user's daily alerts, including runs through GitHub Actions. Render handles interactive commands independently of the daily workflow.
+`/unsubscribe` pauses that user's daily job alerts. Render handles interactive commands independently of the GitHub runner, so your computer can stay off.
 
 ## Update announcements
 
@@ -292,15 +326,24 @@ Verified:
 - Static translation checks for duplicate/missing keys and placeholders
 - Category-selection round-trip checks for mixed groups and whole-group deselection
 - Hosted multiple-category menu with selection indicators
+- Hosted `/jobtype` selection, coming-soon alerts, and settings in English and Slovenian
+- Alert-time parsing, including invalid input rejection
+- Timezone-aware scheduling tests for winter, summer, and local date changes
+- Mocked scheduler checks for early users, unavailable claims, success, and failure
+- Database reservation tests for duplicate claims and completed checks
+- Hosted `/alerttime` saving and schedule display
+- Manual GitHub check followed by a second run without another notification
 - Job-type safeguard tests confirming regular-only requests do not fetch student listings
 
 Still to verify:
 
-- Hosted `/jobtype` buttons, coming-soon alerts, and settings display in both languages
+- First automatic delivery at a user-selected time under the 15-minute schedule
+- Automatic retries after a failed run and behavior of long-running checks
+
 - Refreshed command menu includes `/jobtype` after `/start`
 
 - Complete first-time subscription setup with a second person
-- Final hosted checks for multi-group Save, Cancel, expired menus, and matching searches
+- Expired-menu edge cases and additional matching searches
 - Isolation of settings and history between users
 - Category and location mapping accuracy across more selections
 - Remaining daily-alert variants and source-failure messages in both languages
@@ -313,7 +356,8 @@ Still to verify:
 - Detect the initial language from Telegram, preserving manual overrides
 - Consider generating translations once through an API for additional languages
 - Add an admin announcement interface, separate opt-out, and shared delivery tracking
-- Let users choose their daily alert time and timezone
+- Add user-selectable timezones; preferred alert times are implemented
+- Monitor periodic scheduling and improve long-running check recovery
 - Complete multi-user testing and refine source mappings
 - Improve category selection across the different source catalogues
 - Add suitable regular-job sources, then enable Regular and Both job-type options
