@@ -22,7 +22,7 @@ def load_active_subscriptions():
 
     result = (
         database.table("bot_users")
-        .select("telegram_user_id, chat_id")
+        .select("telegram_user_id, chat_id, alert_time, alert_timezone")
         .eq("alerts_enabled", True)
         .execute()
     )

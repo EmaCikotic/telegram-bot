@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 from access import require_registered_user
@@ -15,9 +16,11 @@ from handlers.command_menu import update_command_menu
 from handlers.filter_handlers import location, maxpay, minpay, resetfilters, settings
 from handlers.job_type_handlers import jobtype, jobtype_callback
 from handlers.language_handlers import language, language_callback
+from handlers.schedule_handlers import alerttime
 from handlers.source_handlers import source_callback, sources
 from job_search import search_job_sources, search_mjob, search_studentski_servis
 from localization.translations import translate
+from scheduling import get_due_alert_date
 from storage.filter_storage import load_database_filters
 from storage.history_storage import (
     initialize_source_history,
@@ -26,6 +29,7 @@ from storage.history_storage import (
     save_sent_job,
 )
 from storage.language_storage import load_user_language
+from storage.schedule_storage import claim_daily_alert, complete_daily_alert
 from storage.subscription_storage import load_active_subscriptions, set_alerts_enabled
 from storage.user_storage import register_user
 from telegram import Update
@@ -191,7 +195,7 @@ async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await asyncio.to_thread(set_alerts_enabled, user_id, True)
 
     except Exception:
-        logging.exception("Subscription setup failed for user %s", user_id)
+        logger.exception("Subscription setup failed for user %s", user_id)
         await update.effective_message.reply_text(
             translate(user_language, "subscription_failed")
         )
@@ -242,13 +246,39 @@ async def send_new_jobs(bot):
         user_id = subscription["telegram_user_id"]
 
         try:
-            await send_jobs_to_user(
+            due_date = get_due_alert_date(
+                subscription,
+                datetime.now(timezone.utc),
+            )
+
+            if due_date is None:
+                continue
+
+            claim_token = await asyncio.to_thread(
+                claim_daily_alert,
+                user_id,
+                due_date,
+            )
+
+            if not claim_token:
+                continue
+
+            success = await send_jobs_to_user(
                 bot,
                 user_id,
                 subscription["chat_id"],
             )
+
+            if success:
+                await asyncio.to_thread(
+                    complete_daily_alert,
+                    user_id,
+                    due_date,
+                    claim_token,
+                )
+
         except Exception:
-            logging.exception("Daily alerts failed for user %s", user_id)
+            logger.exception("Scheduled alerts failed for user %s", user_id)
 
 
 async def send_jobs_to_user(bot, user_id, chat_id):
@@ -341,6 +371,7 @@ async def send_jobs_to_user(bot, user_id, chat_id):
             chat_id=chat_id,
             text=translate(user_language, "alerts_no_new"),
         )
+    return not had_problem
 
 
 async def send_daily_jobs(context: ContextTypes.DEFAULT_TYPE):
@@ -405,6 +436,7 @@ def main():
             pattern=r"^jobtype:(student|regular|both)$",
         )
     )
+    app.add_handler(CommandHandler("alerttime", alerttime))
 
     # send daily
     # app.job_queue.run_daily(

@@ -9,6 +9,7 @@ from sources.studentski.locations import location_options
 from sources.studentski.scraper import default_filters
 from storage.filter_storage import load_database_filters, save_database_filters
 from storage.language_storage import load_user_language
+from storage.schedule_storage import load_alert_schedule
 from telegram import Update
 from telegram.ext import ContextTypes
 
@@ -26,6 +27,8 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_language = await asyncio.to_thread(
         load_user_language, update.effective_user.id
     )
+
+    schedule = await asyncio.to_thread(load_alert_schedule, update.effective_user.id)
 
     regions = filters["regions"]
 
@@ -71,6 +74,8 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     message = translate(user_language, "settings").format(
         job_types=job_type_text,
+        alert_time=schedule["alert_time"][:5],
+        alert_timezone=schedule["alert_timezone"],
         sources=source_text,
         locations=location_text,
         categories=category_text,

@@ -21,6 +21,7 @@ TRANSLATIONS = {
         "all_categories": "All categories",
         "settings": (
             "Job types: {job_types}\n"
+            "Daily alert time: {alert_time} ({alert_timezone})\n"
             "Sources: {sources}\n"
             "Locations: {locations}\n"
             "Categories: {categories}\n"
@@ -97,6 +98,15 @@ TRANSLATIONS = {
         "job_types_coming_soon": "{label} — coming soon",
         "job_types_unavailable": "Regular-job sources are not available yet. Your preference has not changed.",
         "job_types_saved": "Saved job preference: {job_types}",
+        "alerttime_current": (
+            "Daily alert time: {time} ({timezone}).\n"
+            "Change it with /alerttime 18 or /alerttime 18:30."
+        ),
+        "alerttime_invalid": "Enter a valid time, for example /alerttime 18 or /alerttime 18:30.",
+        "alerttime_saved": (
+            "Daily alert time saved: {time} ({timezone}). "
+            "Delivery may occur after this time."
+        ),
     },
     "sl": {
         "choose_language": "Izberi jezik:",
@@ -120,6 +130,7 @@ TRANSLATIONS = {
         "all_categories": "Vse kategorije",
         "settings": (
             "Vrste zaposlitve: {job_types}\n"
+            "Čas dnevnih obvestil: {alert_time} ({alert_timezone})\n"
             "Viri: {sources}\n"
             "Lokacije: {locations}\n"
             "Kategorije: {categories}\n"
@@ -202,6 +213,15 @@ TRANSLATIONS = {
         "job_types_coming_soon": "{label} — kmalu",
         "job_types_unavailable": "Viri za redne zaposlitve še niso na voljo. Vaša izbira ostaja nespremenjena.",
         "job_types_saved": "Shranjena izbira: {job_types}",
+        "alerttime_current": (
+            "Čas dnevnih obvestil: {time} ({timezone}).\n"
+            "Spremenite ga z /alerttime 18 ali /alerttime 18:30."
+        ),
+        "alerttime_invalid": "Vnesite veljaven čas, na primer /alerttime 18 ali /alerttime 18:30.",
+        "alerttime_saved": (
+            "Čas dnevnih obvestil je shranjen: {time} ({timezone}). "
+            "Obvestila lahko prispejo pozneje."
+        ),
     },
 }
 
