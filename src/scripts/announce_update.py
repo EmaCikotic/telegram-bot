@@ -7,28 +7,24 @@ from storage.database import get_database
 from telegram import Bot
 from telegram.error import TelegramError
 
-ANNOUNCEMENT_ID = "multiple-categories-update"
+ANNOUNCEMENT_ID = "alert-time-configuration"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DELIVERY_FILE = PROJECT_ROOT / "data" / "announcement-history.json"
 
 MESSAGES = {
     "en": (
-        "📣 UPDATE ANNOUNCEMENT\n\n"
-        "You can now choose multiple job categories!\n\n"
-        "Open /categories, select the categories or subcategories "
-        "you want, then press Save selection.\n\n"
-        "🟩 Fully selected\n"
-        "🟦 Partly selected\n\n"
-        "Your saved choices apply to searches and daily alerts. 💅"
+        "Hey! You can now choose when you get your daily job alerts 😎\n\n"
+        "Morning person? /alerttime 9\n"
+        "More of an evening person? /alerttime 18:30\n\n"
+        "Check your saved time with /alerttime, "
+        "and make sure you're subscribed with /subscribe."
     ),
     "sl": (
-        "📣 OBVESTILO O POSODOBITVI\n\n"
-        "Zdaj lahko izbereš več kategorij dela!\n\n"
-        "Odpri /categories, označi želene kategorije ali "
-        "podkategorije in pritisni Shrani izbiro.\n\n"
-        "🟩 V celoti izbrano\n"
-        "🟦 Delno izbrano\n\n"
-        "Shranjena izbira velja za iskanje in dnevna obvestila. 💅"
+        "Hej! Zdaj lahko izbiraš, kdaj dobiš dnevna obvestila o delu 😎\n\n"
+        "Jutranji tip? /alerttime 9\n"
+        "Raje zvečer? /alerttime 18:30\n\n"
+        "Shranjen čas preveri z /alerttime, "
+        "obvestila pa vključi z /subscribe."
     ),
 }
 
@@ -142,10 +138,10 @@ async def send_announcement_to_users():
 
 if __name__ == "__main__":
     # test:
-    # Push-Location .\src
-    # python -m scripts.announce_update
-    # Pop-Location
-    # asyncio.run(send_test_announcements())
+    #Push-Location .\src
+     #python -m scripts.announce_update
+     #Pop-Location
+     #asyncio.run(send_test_announcements())
 
     # send to users:
     # Push-Location .\src
