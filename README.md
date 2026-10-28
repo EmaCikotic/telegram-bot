@@ -361,3 +361,6 @@ Still to verify:
 - Complete multi-user testing and refine source mappings
 - Improve category selection across the different source catalogues
 - Add suitable regular-job sources, then enable Regular and Both job-type options
+
+## Contributing
+Have a suggestion or spotted something broken? Feel free to open an issue or send a pull request.
