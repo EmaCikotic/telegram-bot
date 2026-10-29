@@ -334,24 +334,23 @@ Verified:
 - Hosted `/alerttime` saving and schedule display
 - Manual GitHub check followed by a second run without another notification
 - Job-type safeguard tests confirming regular-only requests do not fetch student listings
+- Automatic delivery at a user-selected time under the 15-minute schedule
+- Changing one user's filters leaves another user's settings unchanged
 
 Still to verify:
 
-- First automatic delivery at a user-selected time under the 15-minute schedule
-- Automatic retries after a failed run and behavior of long-running checks
-
 - Refreshed command menu includes `/jobtype` after `/start`
-
 - Complete first-time subscription setup with a second person
 - Expired-menu edge cases and additional matching searches
-- Isolation of settings and history between users
+- Separate job history between users
 - Category and location mapping accuracy across more selections
 - Remaining daily-alert variants and source-failure messages in both languages
 - Remaining migration scripts and manual tests after their move
+- Automatic retries after a failed alert check and recovery from long-running checks
 
 
 ## Planned
-
+- Automatic retries after a failed run and behavior of long-running checks**
 - Complete remaining language and error-path testing
 - Detect the initial language from Telegram, preserving manual overrides
 - Consider generating translations once through an API for additional languages
@@ -361,6 +360,8 @@ Still to verify:
 - Complete multi-user testing and refine source mappings
 - Improve category selection across the different source catalogues
 - Add suitable regular-job sources, then enable Regular and Both job-type options
+- Investigate MojeDelo as the first regular-job source
+- Improve Telegram startup reliability with longer timeouts and connection retries
 
 ## Contributing
 Have a suggestion or spotted something broken? Feel free to open an issue or send a pull request.
