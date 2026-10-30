@@ -1,4 +1,6 @@
 import requests
+import re
+import unicodedata
 
 
 def fetch_mojedelo_jobs():
@@ -54,8 +56,41 @@ def fetch_mojedelo_jobs():
     return all_jobs
 
 
+def build_mojedelo_link(job):
+    title = unicodedata.normalize("NFKD", job["title"])
+    title = title.encode("ascii", "ignore").decode("ascii").lower()
+
+    title = re.sub(r"[^a-z0-9\s-]", "", title)
+    slug = re.sub(r"[\s-]+", "-", title).strip("-")
+
+    return f"https://www.mojedelo.com/oglas/{slug}/{job['id']}"
+
+
+def normalize_mojedelo_job(job):
+    company = job.get("company") or job.get("anonymizedCompany") or {}
+    town = job.get("town") or {}
+
+    return {
+        "source": "mojedelo",
+        "source_job_id": str(job["id"]),
+        "title": job["title"],
+        "company": company.get("name") or "Company not listed",
+        "location": (
+            job.get("jobLocationInput")
+            or town.get("translation")
+            or town.get("name")
+            or "Location not specified"
+        ),
+        "pay": "Not specified",
+        "link": build_mojedelo_link(job),
+    }
+
+
 if __name__ == "__main__":
     jobs = fetch_mojedelo_jobs()
+
+    if jobs:
+     print(normalize_mojedelo_job(jobs[0]))
 
     print("Jobs fetched:", len(jobs))
 
