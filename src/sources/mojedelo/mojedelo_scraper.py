@@ -1,9 +1,11 @@
-import requests
 import re
 import unicodedata
 
+import requests
+from sources.mojedelo.mojedelo_categories import get_mojedelo_category_ids
 
-def fetch_mojedelo_jobs():
+
+def fetch_mojedelo_jobs(category_ids):
     all_jobs = []
     seen_ids = set()
     page_size = 20
@@ -13,7 +15,7 @@ def fetch_mojedelo_jobs():
         response = requests.get(
             "https://api.mojedelo.com/job-ads-search",
             params={
-                "jobCategoryIds": "64f003ff-6d8b-4be0-b58c-4580e4eeeb8a",
+                "jobCategoryIds": ",".join(category_ids),
                 "pageSize": page_size,
                 "startFrom": start_from,
             },
@@ -24,6 +26,7 @@ def fetch_mojedelo_jobs():
                 "channelid": "8805c1b8-a0a9-4f57-ad42-329af3c92a61",
             },
         )
+        print(f"Fetching jobs from offset {start_from}...", flush=True)
 
         response.raise_for_status()
 
@@ -87,10 +90,11 @@ def normalize_mojedelo_job(job):
 
 
 if __name__ == "__main__":
-    jobs = fetch_mojedelo_jobs()
+    category_ids = get_mojedelo_category_ids(["004"])
+    jobs = fetch_mojedelo_jobs(category_ids)
 
     if jobs:
-     print(normalize_mojedelo_job(jobs[0]))
+        print(normalize_mojedelo_job(jobs[0]))
 
     print("Jobs fetched:", len(jobs))
 
