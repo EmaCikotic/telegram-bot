@@ -3,22 +3,30 @@ import unicodedata
 
 import requests
 from sources.mojedelo.mojedelo_categories import get_mojedelo_category_ids
+from sources.mojedelo.mojedelo_locations import build_mojedelo_location_params
 
 
-def fetch_mojedelo_jobs(category_ids):
+def fetch_mojedelo_jobs(category_ids, location_params=None):
     all_jobs = []
     seen_ids = set()
     page_size = 20
     start_from = 0
 
     while True:
+        params = {
+            "jobCategoryIds": ",".join(category_ids),
+            "pageSize": page_size,
+            "startFrom": start_from,
+        }
+
+        if location_params:
+            params.update(location_params)
+
+        print(f"Fetching jobs from offset {start_from}...", flush=True)
+
         response = requests.get(
             "https://api.mojedelo.com/job-ads-search",
-            params={
-                "jobCategoryIds": ",".join(category_ids),
-                "pageSize": page_size,
-                "startFrom": start_from,
-            },
+            params=params,
             timeout=30,
             headers={
                 "tenantid": "5947a585-ad25-47dc-bff3-f08620d1ce17",
@@ -26,8 +34,6 @@ def fetch_mojedelo_jobs(category_ids):
                 "channelid": "8805c1b8-a0a9-4f57-ad42-329af3c92a61",
             },
         )
-        print(f"Fetching jobs from offset {start_from}...", flush=True)
-
         response.raise_for_status()
 
         data = response.json()
@@ -48,7 +54,6 @@ def fetch_mojedelo_jobs(category_ids):
             all_jobs.append(job)
             added += 1
 
-        # Stop if the API repeats a page instead of returning new jobs.
         if added == 0:
             break
 
@@ -56,6 +61,7 @@ def fetch_mojedelo_jobs(category_ids):
 
         if start_from >= data["data"]["total"]:
             break
+
     return all_jobs
 
 
@@ -91,12 +97,15 @@ def normalize_mojedelo_job(job):
 
 if __name__ == "__main__":
     category_ids = get_mojedelo_category_ids(["004"])
-    jobs = fetch_mojedelo_jobs(category_ids)
+    location_params = build_mojedelo_location_params(["obalno-kraska"])
 
-    if jobs:
-        print(normalize_mojedelo_job(jobs[0]))
+    jobs = fetch_mojedelo_jobs(
+        category_ids,
+        location_params=location_params,
+    )
 
     print("Jobs fetched:", len(jobs))
 
     for job in jobs:
-        print(job["id"], job["title"])
+        advert = normalize_mojedelo_job(job)
+        print(advert["title"], advert["location"])
