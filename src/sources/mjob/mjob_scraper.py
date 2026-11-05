@@ -1,6 +1,43 @@
+import logging
+import time
+
 import requests
 from sources.mjob.mjob_locations import build_mjob_location_params
 from sources.studentski.locations import location_options
+
+logger = logging.getLogger(__name__)
+
+
+def request_mjob_page(params):
+    # Retry the same page up to three times for temporary failures.
+    for attempt in range(3):
+        try:
+            response = requests.get(
+                "https://www.mjob.si/api/jobs",
+                params=params,
+                timeout=30,
+            )
+
+            if response.status_code in (500, 502, 503, 504):
+                response.raise_for_status()
+
+            return response
+
+        except (
+            requests.Timeout,
+            requests.ConnectionError,
+            requests.HTTPError,
+        ):
+            if attempt == 2:
+                raise
+
+            delay = 2 ** (attempt + 1)
+            logger.warning(
+                "Mjob page %s failed; retrying in %s seconds.",
+                params["page"],
+                delay,
+            )
+            time.sleep(delay)
 
 
 def fetch_mjob_jobs(location_params=None, category_params=None):
@@ -22,11 +59,7 @@ def fetch_mjob_jobs(location_params=None, category_params=None):
 
         if location_params:
             params.update(location_params)
-        response = requests.get(
-            "https://www.mjob.si/api/jobs",
-            params=params,
-            timeout=30,
-        )
+        response = request_mjob_page(params)
         if response.status_code == 404:
             end_data = response.json()
 
