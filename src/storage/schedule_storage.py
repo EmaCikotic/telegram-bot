@@ -68,3 +68,20 @@ def complete_daily_alert(user_id, alert_date, claim_token):
 
     if not result.data:
         raise RuntimeError("The daily-check reservation is no longer valid.")
+
+
+def claim_daily_warning(user_id, alert_date, claim_token):
+    database = get_database()
+
+    result = (
+        database.table("daily_alert_runs")
+        .update({"warning_claimed": True})
+        .eq("telegram_user_id", user_id)
+        .eq("alert_date", alert_date.isoformat())
+        .eq("claim_token", claim_token)
+        .eq("status", "running")
+        .eq("warning_claimed", False)
+        .execute()
+    )
+
+    return bool(result.data)

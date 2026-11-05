@@ -51,8 +51,8 @@ async def main():
 
         # User 2 couldn't claim, so only 3 and 4 get checked.
         assert send.await_args_list == [
-            call(fake_bot, 3, 3),
-            call(fake_bot, 4, 4),
+            call(fake_bot, 3, 3, day, "token-3"),
+            call(fake_bot, 4, 4, day, "token-4"),
         ]
 
         # User 3 succeeded; user 4 failed.

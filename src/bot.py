@@ -40,6 +40,7 @@ from telegram.ext import (
     CommandHandler,
     ContextTypes,
 )
+from storage.schedule_storage import claim_daily_warning
 
 logger = logging.getLogger(__name__)
 
@@ -267,6 +268,8 @@ async def send_new_jobs(bot):
                 bot,
                 user_id,
                 subscription["chat_id"],
+                due_date,
+                claim_token,
             )
 
             if success:
@@ -281,7 +284,7 @@ async def send_new_jobs(bot):
             logger.exception("Scheduled alerts failed for user %s", user_id)
 
 
-async def send_jobs_to_user(bot, user_id, chat_id):
+async def send_jobs_to_user(bot, user_id, chat_id, alert_date, claim_token):
 
     filters = await asyncio.to_thread(load_database_filters, user_id)
     user_language = await asyncio.to_thread(load_user_language, user_id)
@@ -360,17 +363,22 @@ async def send_jobs_to_user(bot, user_id, chat_id):
             chat_id=chat_id,
             text=translate(user_language, "alerts_history_ready"),
         )
-
+        
     if had_problem:
-        await bot.send_message(
-            chat_id=chat_id,
-            text=translate(user_language, "alerts_problem"),
+        should_warn = await asyncio.to_thread(
+            claim_daily_warning, user_id, alert_date, claim_token
         )
+        if should_warn:
+            await bot.send_message(
+                chat_id=chat_id,
+                text=translate(user_language, "alerts_problem"),
+            )
     elif unseen_count == 0 and not baseline_created:
         await bot.send_message(
             chat_id=chat_id,
             text=translate(user_language, "alerts_no_new"),
         )
+
     return not had_problem
 
 
