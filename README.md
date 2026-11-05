@@ -362,6 +362,7 @@ Still to verify:
 - Add suitable regular-job sources, then enable Regular and Both job-type options
 - Investigate MojeDelo as the first regular-job source
 - Improve Telegram startup reliability with longer timeouts and connection retries
+- Simplify the categories
 
 ## Contributing
 Have a suggestion or spotted something broken? Feel free to open an issue or send a pull request.
