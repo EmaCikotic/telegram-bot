@@ -3,6 +3,7 @@ import copy
 import math
 
 from access import require_registered_user
+from job_search import get_selected_searches
 from localization.translations import translate
 from sources.studentski.categories import category_groups
 from sources.studentski.locations import location_options
@@ -80,9 +81,20 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
         sources=source_text,
         locations=location_text,
         categories=category_text,
-        min_pay=filters["min_pay"],
-        max_pay=filters["max_pay"],
     )
+    
+    has_student_search = any(
+        source in ("studentski-servis", "mjob")
+        for source, _ in get_selected_searches(filters)
+    )
+
+    if has_student_search:
+        message += "\n" + translate(
+            user_language, "settings_student_pay"
+        ).format(
+            min_pay=filters["min_pay"],
+            max_pay=filters["max_pay"],
+        )
     await update.message.reply_text(message)
 
 

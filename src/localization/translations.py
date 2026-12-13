@@ -25,10 +25,11 @@ TRANSLATIONS = {
             "Daily alert time: {alert_time} ({alert_timezone})\n"
             "Sources: {sources}\n"
             "Locations: {locations}\n"
-            "Categories: {categories}\n"
+            "Categories: {categories}"
+        ),
+        "settings_student_pay": (
             "Student minimum net pay: €{min_pay}/hour\n"
-            "Student maximum net pay: €{max_pay}/hour\n"
-            "These pay limits apply only to student jobs."
+            "Student maximum net pay: €{max_pay}/hour"
         ),
         "jobs_searching": "Looking for jobs on your selected source/s...",
         "jobs_found": "Found {count} matching listings.",
@@ -141,10 +142,11 @@ TRANSLATIONS = {
             "Čas dnevnih obvestil: {alert_time} ({alert_timezone})\n"
             "Viri: {sources}\n"
             "Lokacije: {locations}\n"
-            "Kategorije: {categories}\n"
+            "Kategorije: {categories}"
+        ),
+        "settings_student_pay": (
             "Najnižja neto študentska postavka: {min_pay} €/uro\n"
-            "Najvišja neto študentska postavka: {max_pay} €/uro\n"
-            "Omejitve plačila veljajo samo za študentska dela."
+            "Najvišja neto študentska postavka: {max_pay} €/uro"
         ),
         "jobs_searching": "Iščem dela v izbranih virih...",
         "jobs_found": "Najdenih ustreznih oglasov: {count}.",
