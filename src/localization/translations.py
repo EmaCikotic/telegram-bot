@@ -23,7 +23,7 @@ TRANSLATIONS = {
         "settings": (
             "Job types: {job_types}\n"
             "Daily alert time: {alert_time} ({alert_timezone})\n"
-            "Sources: {sources}\n"
+            "Active sources: {sources}\n"
             "Locations: {locations}\n"
             "Categories: {categories}"
         ),
@@ -115,6 +115,7 @@ TRANSLATIONS = {
             "Your selected sources do not support your chosen job type. "
             "Update /source or /jobtype."
         ),
+        "no_active_sources": "None — check /source and /jobtype",
     },
     "sl": {
         "choose_language": "Izberi jezik:",
@@ -140,7 +141,7 @@ TRANSLATIONS = {
         "settings": (
             "Vrste zaposlitve: {job_types}\n"
             "Čas dnevnih obvestil: {alert_time} ({alert_timezone})\n"
-            "Viri: {sources}\n"
+            "Aktivni viri: {sources}\n"
             "Lokacije: {locations}\n"
             "Kategorije: {categories}"
         ),
@@ -238,6 +239,7 @@ TRANSLATIONS = {
             "Izbrani viri ne podpirajo izbrane vrste zaposlitve. "
             "Spremeni izbiro z /source ali /jobtype."
         ),
+        "no_active_sources": "Ni aktivnih virov — preveri /source in /jobtype",
     },
 }
 

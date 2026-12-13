@@ -68,7 +68,13 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "mojedelo": "MojeDelo",
     }
 
-    source_text = ", ".join(source_labels[source] for source in filters["sources"])
+    active_searches = get_selected_searches(filters)
+
+    source_text = ", ".join(source_labels[source] for source, _ in active_searches)
+
+    if not source_text:
+        source_text = translate(user_language, "no_active_sources")
+
     job_type_text = ", ".join(
         translate(user_language, f"job_type_{job_type}")
         for job_type in filters["job_types"]
@@ -82,16 +88,14 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
         locations=location_text,
         categories=category_text,
     )
-    
+
     has_student_search = any(
         source in ("studentski-servis", "mjob")
         for source, _ in get_selected_searches(filters)
     )
 
     if has_student_search:
-        message += "\n" + translate(
-            user_language, "settings_student_pay"
-        ).format(
+        message += "\n" + translate(user_language, "settings_student_pay").format(
             min_pay=filters["min_pay"],
             max_pay=filters["max_pay"],
         )
