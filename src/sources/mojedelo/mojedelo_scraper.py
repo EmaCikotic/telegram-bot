@@ -6,6 +6,13 @@ from sources.mojedelo.mojedelo_categories import get_mojedelo_category_ids
 from sources.mojedelo.mojedelo_locations import build_mojedelo_location_params
 
 
+# Redne zaposlitve za nedoločen in določen čas.
+REGULAR_EMPLOYMENT_TYPE_IDS = [
+    "8a0a644f-addc-4610-a241-fe55b4f03b23",
+    "2720dae8-824a-454f-b6a4-724ab5d3fb8f",
+]
+
+
 def fetch_mojedelo_jobs(category_ids, location_params=None):
     all_jobs = []
     seen_ids = set()
@@ -15,6 +22,7 @@ def fetch_mojedelo_jobs(category_ids, location_params=None):
     while True:
         params = {
             "jobCategoryIds": ",".join(category_ids),
+            "employmentTypeIds": REGULAR_EMPLOYMENT_TYPE_IDS,
             "pageSize": page_size,
             "startFrom": start_from,
         }
@@ -79,6 +87,13 @@ def normalize_mojedelo_job(job):
     company = job.get("company") or job.get("anonymizedCompany") or {}
     town = job.get("town") or {}
 
+    gross_hourly_rate = job.get("grossHourlyRate")
+
+    if gross_hourly_rate is None:
+        pay = "Not specified"
+    else:
+        pay = f"{gross_hourly_rate} €/h bruto"
+
     return {
         "source": "mojedelo",
         "source_job_id": str(job["id"]),
@@ -90,7 +105,7 @@ def normalize_mojedelo_job(job):
             or town.get("name")
             or "Location not specified"
         ),
-        "pay": "Not specified",
+        "pay": pay,
         "link": build_mojedelo_link(job),
     }
 
