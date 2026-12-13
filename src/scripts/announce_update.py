@@ -7,24 +7,31 @@ from storage.database import get_database
 from telegram import Bot
 from telegram.error import TelegramError
 
-ANNOUNCEMENT_ID = "alert-time-configuration"
+ANNOUNCEMENT_ID = "mojedelo-launch"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DELIVERY_FILE = PROJECT_ROOT / "data" / "announcement-history.json"
 
+ANNOUNCEMENT_ID = "mojedelo-launch"
+
 MESSAGES = {
     "en": (
-        "Hey! You can now choose when you get your daily job alerts 😎\n\n"
-        "Morning person? /alerttime 9\n"
-        "More of an evening person? /alerttime 18:30\n\n"
-        "Check your saved time with /alerttime, "
-        "and make sure you're subscribed with /subscribe."
+        "Regular jobs have joined the chat 😎\n\n"
+        "You can now find jobs from MojeDelo alongside "
+        "e-Študentski Servis and Mjob!\n\n"
+        "🌐 /source — choose MojeDelo or All sources\n"
+        "💼 /jobtype — choose Regular jobs or Student and regular jobs\n\n"
+        "Use /jobs to explore, or /subscribe for daily alerts.\n\n"
+        "Your next job might be one command away. 💅"
     ),
     "sl": (
-        "Hej! Zdaj lahko izbiraš, kdaj dobiš dnevna obvestila o delu 😎\n\n"
-        "Jutranji tip? /alerttime 9\n"
-        "Raje zvečer? /alerttime 18:30\n\n"
-        "Shranjen čas preveri z /alerttime, "
-        "obvestila pa vključi z /subscribe."
+        "Redne zaposlitve so se pridružile klepetu 😎\n\n"
+        "Zdaj lahko poleg e-Študentskega Servisa in Mjoba "
+        "iščeš tudi oglase z MojeDelo!\n\n"
+        "🌐 /source — izberi MojeDelo ali Vsi viri\n"
+        "💼 /jobtype — izberi Redne zaposlitve ali "
+        "Študentska dela in redne zaposlitve\n\n"
+        "Uporabi /jobs za iskanje ali /subscribe za dnevna obvestila.\n\n"
+        "Mogoče te od naslednjega šihta loči samo en ukaz. 💅"
     ),
 }
 
@@ -138,10 +145,10 @@ async def send_announcement_to_users():
 
 if __name__ == "__main__":
     # test:
-    #Push-Location .\src
-     #python -m scripts.announce_update
-     #Pop-Location
-     #asyncio.run(send_test_announcements())
+    # Push-Location .\src
+    # python -m scripts.announce_update
+    # Pop-Location
+    # asyncio.run(send_test_announcements())
 
     # send to users:
     # Push-Location .\src
