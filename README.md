@@ -1,6 +1,6 @@
 # Telegram Job Bot
 
-A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. Each user has their own filters, subscription, and job history. The default search targets IT jobs.
+A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob, and regular jobs on MojeDelo. Each user has their own filters, source choices, job-type preference, subscription, and job history. New users start with student jobs and IT filters.
 
 ## Features
 
@@ -9,12 +9,13 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. 
 - `/subscribe` — enable daily alerts
 - `/unsubscribe` — pause alerts without losing history
 - `/alerttime` — view or change your preferred daily alert time
-- `/source` — choose e-Študentski Servis, Mjob, or both
-- `/jobtype` — view job-type options; regular jobs are coming soon
+- `/source` — choose a single website, both student sources, or all three sources
+- `/jobtype` — choose student jobs, regular jobs, or both
 - `/language` — choose English or Slovenian
 - Saved source, language, and job-type preferences for each user
 - Telegram command menu with English and Slovenian descriptions
-- Editable net hourly pay and location filters
+- Editable student net hourly pay limits and location filters
+- `/settings` shows active sources and displays pay limits when student searches are active
 - Multiple category/subcategory selections with Save and Cancel
 - Personal settings and history stored in Supabase
 - Daily alerts skip previously recorded listings
@@ -24,26 +25,41 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob. 
 ## Search filters
 
 - `/settings` — show current filters
-- `/minpay 10` — set minimum net hourly pay
-- `/maxpay 20` — set maximum net hourly pay
-- `/location obala` — choose an area
+- `/minpay 10` — set minimum student net hourly pay
+- `/maxpay 20` — set maximum student net hourly pay
+- `/location obalno-kraska` — choose a region
+- `/location obala` — choose the coastal area on the student sources
 - `/location all` — search all locations
 - `/categories` — select multiple categories or subcategories
 - `/resetfilters` — restore defaults
 
 Filters are saved separately for each user and used by both `/jobs` and daily alerts.
 
-### Job-type preference
+### Job-type and source choices
 
-Use `/jobtype` to view the available job types:
+Use `/jobtype` to choose **Student jobs**, **Regular jobs**, or **Student and regular jobs**. The preference is stored in `user_filters.job_types`.
 
-- **Student jobs** — available and selected by default for existing and new users.
-- **Regular jobs** — coming soon.
-- **Student and regular jobs** — coming soon.
+Use `/source` to choose e-Študentski Servis only, Mjob only, MojeDelo only, both student sources, or all sources. Website choices are saved separately from the job-type preference.
 
-The choice is stored in `user_filters.job_types` and displayed by `/settings`. Selecting a coming-soon option shows an explanation without changing the saved preference.
+Searches and alert setup use the intersection of those choices.
 
-Both current sources provide student jobs only. Search safeguards block student-source requests for regular-only preferences. Regular-job scraping is not implemented; the stored preference prepares the bot for future sources. The preference describes the jobs a user wants, not whether they personally have student status.
+| Job-type preference | Eligible selected sources |
+| --- | --- |
+| Student jobs | e-Študentski Servis and Mjob |
+| Regular jobs | MojeDelo |
+| Student and regular jobs | Any of the three sources |
+
+Changing job types preserves the saved website choices. For example, selecting both job types while keeping **MojeDelo only** selected searches MojeDelo. Choose **All sources** as well to search all three.
+
+`/settings` displays **Active sources**, based on that intersection. If the combination has no compatible source, the bot asks the user to update `/source` or `/jobtype`.
+
+MojeDelo requests permanent and fixed-term employment. Internships, contract work, student work, and occasional pensioner work are outside the current regular-employment selection. Job types describe the work a user wants to find.
+
+### Pay filters
+
+`/minpay` and `/maxpay` apply to student net hourly pay. The two student pay-limit lines appear in `/settings` when at least one student source is active.
+
+MojeDelo displays `grossHourlyRate` as a gross hourly rate when supplied, with `Not specified` as the fallback. MojeDelo searches do not apply the student net pay limits. Monthly salary display and separate regular-job salary filters still need implementation.
 
 ### Multiple category selection
 
@@ -61,25 +77,44 @@ Opening another category menu invalidates the previous one. Drafts are temporary
 
 ### Differences between sources
 
-The sources use different category catalogues and geographic boundaries. Mjob uses curated mappings from the bot's existing filter options.
+The sources use different category catalogues and geographic boundaries. Mjob and MojeDelo use mappings from the bot's saved filter choices.
 
 - Category and location matches are approximate.
-- Unsupported individual Mjob categories are reported rather than searched without restrictions.
-- Whole categories include their mapped Mjob subcategories.
-- Town-based location filters can miss adverts labelled only with a broad region.
-- Mjob pay ranges match when they overlap the selected range.
-- Listings with unspecified pay are retained.
-- The same vacancy published on both services may appear twice.
+- Unsupported filter selections produce a warning for the affected source, while other successful source results are retained.
+- Mjob supports curated subcategory mappings. Unsupported individual categories produce a warning, and whole groups include their mapped Mjob subcategories.
+- Mjob's town-based location filters can miss adverts labelled only with a broad region.
+- Mjob pay ranges match when they overlap the selected student pay range.
+- Student listings with unspecified pay are retained.
+- The same vacancy published on multiple websites may appear more than once. History is tracked separately for each user, source, and job ID.
+
+MojeDelo currently supports eight whole category groups, using broad mappings.
+
+- računalništvo in programiranje
+- gostinstvo in turizem
+- administrativna dela
+- oblikovanje
+- zdravstvo in farmacija
+- prodaja
+- poučevanje
+- trženje in anketiranje
+
+Selecting a whole supported group includes its saved child codes. Individual subcategories and the other seven groups produce an unsupported-filter warning. MojeDelo's broader categories can include roles beyond the corresponding student-job label.
+
+MojeDelo has IDs for all 12 Slovenian regions. Its adapter accepts shared region names and recognized existing saved choices for supported broad regions. The current `/location` command still uses the original saved location choices. The saved **Obala**, **Ljubljana**, and **Dolenjska** choices are unsupported for MojeDelo. Use a supported broad region or `/location all`. Moving all sources and existing users to the shared region catalogue remains planned.
+
+MojeDelo applies its own region tags, so results may show remote work, several locations, or a displayed town outside the chosen region. The scraper paginates results, deduplicates job IDs, and builds public advert links from the title and ID. Additional link edge cases still need checking.
 
 ## How to use
 
 Open the bot in a private Telegram chat and send `/start`.
 
-Choose your language with `/language` and your job sources with `/source`. Use `/jobtype` to view job-type availability. Set your filters, then use `/jobs` for an immediate search or `/subscribe` for daily alerts.
+Choose your language with `/language`, your websites with `/source`, and your job types with `/jobtype`. Set your filters, then use `/jobs` for an immediate search or `/subscribe` for daily alerts.
+
+To try regular jobs, choose **MojeDelo only** in `/source` and **Regular jobs** in `/jobtype`. Start with `/location all` and the whole **računalništvo in programiranje** category. To include the student sources as well, choose **All sources** and **Student and regular jobs**.
 
 On initial subscription setup, current matching listings are recorded without being sent. Later checks send newly found listings. Re-subscribing preserves existing history.
 
-When a new source is introduced, its first successful check creates a separate starting history for each user.
+When a newly active source has no history marker for that user, its first successful setup or scheduled check records the current matching listings as a baseline. Later checks send unseen listings. Changing search filters can make older adverts newly eligible if they were never recorded for that user and source.
 
 ## Language support
 
@@ -87,7 +122,7 @@ Choose English or Slovenian with `/language`. The preference is saved per user a
 
 The interface includes translated welcome and settings messages, job-search messages and listing labels, source selection, category navigation, filter validation and confirmations, subscription messages, access instructions, and daily-alert messages.
 
-Job content, company names, category names, and location values stay in their original language. Commands such as `/jobs` stay the same in both languages.
+Job content, company names, category names, and location values stay in their original language. Commands such as `/jobs` stay the same in both languages. MojeDelo's normalized pay text currently uses `bruto` for a supplied gross hourly rate and `Not specified` when that field is absent.
 
 ### Command menu
 
@@ -130,10 +165,14 @@ telegram-bot/
 │   │   │   ├── scraper.py
 │   │   │   ├── categories.py
 │   │   │   └── locations.py
-│   │   └── mjob/
-│   │       ├── mjob_scraper.py
-│   │       ├── mjob_categories.py
-│   │       └── mjob_locations.py
+│   │   ├── mjob/
+│   │   │   ├── mjob_scraper.py
+│   │   │   ├── mjob_categories.py
+│   │   │   └── mjob_locations.py
+│   │   └── mojedelo/
+│   │       ├── mojedelo_scraper.py
+│   │       ├── mojedelo_categories.py
+│   │       └── mojedelo_locations.py
 │   ├── localization/
 │   │   └── translations.py
 │   ├── scripts/                  # Announcements, catalogue refresh, and migrations
@@ -182,9 +221,11 @@ Supabase requires these tables:
 - `user_filters` — each user's saved filters, selected sources, and job types (`student` by default)
 - `seen_jobs` — history identified by user, source, and job ID
 - `user_source_state` — per-user source initialization markers
-- `daily_alert_runs` — reservations and completion records per user and local date
+- `daily_alert_runs` — reservations, completion records, and a `warning_claimed` boolean per user and local date
 
-Scheduling also requires the `claim_daily_alert(bigint, date)` database function. Grant its execution only to the backend service role, with the required table permissions.
+Scheduling also requires the `claim_daily_alert(bigint, date)` database function. Grant its execution only to the backend service role, with the required table permissions. The `warning_claimed` column must be non-null with a default of `false`, and its value must be preserved when a failed check is claimed again.
+
+The `user_filters` constraints must allow nonempty selections from `studentski-servis`, `mjob`, and `mojedelo` in `sources`, and from `student` and `regular` in `job_types`. Existing defaults keep new users on the student sources.
 
 Enable Row Level Security and grant the backend service role the permissions required by the storage functions.
 
@@ -258,7 +299,7 @@ A preference of 18:30 becomes eligible on the 18:30 check. A preference of 18:31
 2. Convert the current time into each user's timezone and skip users whose time has not arrived.
 3. Atomically claim the user's check for their local calendar date in Supabase.
 4. Skip completed checks and checks currently reserved by another runner.
-5. Search selected sources, initialize any missing source history, and send unseen matches.
+5. Select sources compatible with the user's job types, initialize any missing source history, and send unseen matches.
 6. Record successfully sent listings in job history.
 7. Mark the daily check completed only when the sender reports success.
 
@@ -267,6 +308,14 @@ If all checks succeed, no baseline was created, and no unseen listings are found
 Failed checks are not marked completed. Their reservations expire after **30 minutes**, allowing a later run to retry. Per-job history helps skip listings already recorded as sent. This is not an exactly-once delivery guarantee: a crash between sending a Telegram message and saving its history can still cause a duplicate on retry. Reservations also expire after 30 minutes even if a process is still running; long-running checks require further monitoring.
 
 Late runs can catch users whose time has already passed on the current local date. Historical missed days are not replayed. Users with future alert times are skipped without scraping jobs.
+
+Mjob retries temporary connection failures, timeouts, and HTTP 500/502/503/504 responses on the same page. It makes up to three attempts, waiting 2 seconds and then 4 seconds before retrying. Other HTTP failures follow the normal error path.
+
+A failed daily check can claim one Telegram failure warning per user and local date. Later retries continue in the background. The claim is recorded before the warning is sent, so a failed warning delivery can consume that day's warning attempt. An incompatible source/job-type selection uses the same warning limit.
+
+The daily runner allows 20 seconds to connect to Telegram and a 30-second read timeout. Startup connection retries are still planned. Per-user failures are logged and can leave the workflow marked successful, so inspect the logs when investigating missing alerts.
+
+**The first scheduled MojeDelo check on the hosted setup still needs confirmation.** Hosted `/jobs` delivery and `/subscribe` history setup have been tested.
 
 Configure these repository secrets:
 
@@ -308,61 +357,70 @@ Tracking is local, so run broadcasts from one computer and one process at a time
 
 Verified:
 
-- Hosted searches returning both sources
-- Source-selection search tests and hosted source selection
+- Hosted student-job searches from e-Študentski Servis and Mjob
+- Hosted MojeDelo regular-job search and Telegram listing delivery
+- MojeDelo pagination and ID deduplication
+- MojeDelo IT and design selections returning the union of separate category searches
+- MojeDelo region filtering, including a coastal search matching the website's result count
+- Permanent and fixed-term MojeDelo filtering included in the live test request
+- Local checks for gross hourly pay display and missing-pay fallback
+- Local checks for supported whole category groups, shared IDs, and unsupported selections
+- Hosted MojeDelo subscription setup confirming history preparation and enabled alerts
+- Hosted Regular and Both job-type choices
+- Hosted source selection including MojeDelo and All sources
+- Hosted settings showing MojeDelo as the active source for regular-only searches
+- Hosted settings showing all three sources and student pay limits when Both and All sources are selected
+- Local English and Slovenian settings checks across job types, selected sources, and incompatible combinations
+- Simulated source routing, partial source failures, subscription setup, initial history, unseen MojeDelo delivery, and quiet retries
 - Mjob baseline initialization and subsequent history checks
 - Existing-user unsubscribe and re-subscribe
-- Manual GitHub Actions alert run
-- English/Slovenian language storage and switching
-- Welcome and settings messages in both languages
-- Slovenian subscription confirmations and translated job delivery
+- Manual GitHub Actions alert runs and automatic delivery at a user-selected time
+- A second manual daily check skipping a user already completed that day
+- English/Slovenian language storage, switching, welcome messages, and settings
+- Slovenian subscription confirmations and translated listing labels
 - Main imports and database connection after the folder reorganization
-- Hosted commands after the folder reorganization
-- A second person has successfully used the bot
-- Slovenian source-selection buttons and confirmation
-- English category prompt and translated filter usage messages
-- Slovenian daily no-new-jobs message
-- Command menu and description changes after switching language
-- Static translation checks for duplicate/missing keys and placeholders
-- Category-selection round-trip checks for mixed groups and whole-group deselection
-- Hosted multiple-category menu with selection indicators
-- Hosted `/jobtype` selection, coming-soon alerts, and settings in English and Slovenian
-- Alert-time parsing, including invalid input rejection
-- Timezone-aware scheduling tests for winter, summer, and local date changes
-- Mocked scheduler checks for early users, unavailable claims, success, and failure
-- Database reservation tests for duplicate claims and completed checks
-- Hosted `/alerttime` saving and schedule display
-- Manual GitHub check followed by a second run without another notification
-- Job-type safeguard tests confirming regular-only requests do not fetch student listings
-- Automatic delivery at a user-selected time under the 15-minute schedule
-- Changing one user's filters leaves another user's settings unchanged
+- A second person successfully using the bot
+- Changing one user's filters leaving another user's settings unchanged
+- Category menu selection indicators and round-trip checks for mixed selections
+- Command menu descriptions updating after language changes
+- Translation checks for duplicate/missing keys and placeholder consistency
+- Alert-time parsing and timezone-aware winter, summer, and local-date calculations
+- Mocked scheduler handling of early users, unavailable claims, successful checks, and failed checks
+- Database reservation checks for duplicate claims and completed checks
+- Simulated Mjob request retries, exhausted retries, and preserved 404 handling
+- Simulated daily warning suppression across retries
 
 Still to verify:
 
-- Refreshed command menu includes `/jobtype` after `/start`
+- First scheduled MojeDelo delivery or no-new-jobs confirmation on the hosted setup
+- New MojeDelo listing delivery after its initial history has been recorded
 - Complete first-time subscription setup with a second person
-- Expired-menu edge cases and additional matching searches
 - Separate job history between users
-- Category and location mapping accuracy across more selections
+- Additional category and location mappings, including unsupported combinations
+- Generated advert links across more title formats
+- Recovery from prolonged source failures and checks exceeding their reservation
+- Hosted failure-warning suppression across separate workflow runs
 - Remaining daily-alert variants and source-failure messages in both languages
+- Expired category-menu edge cases
 - Remaining migration scripts and manual tests after their move
-- Automatic retries after a failed alert check and recovery from long-running checks
-
+- Refreshed command menu containing all current commands after `/start`
 
 ## Planned
-- Automatic retries after a failed run and behavior of long-running checks**
-- Complete remaining language and error-path testing
-- Detect the initial language from Telegram, preserving manual overrides
+
+- Confirm scheduled MojeDelo delivery and monitor retries
+- Complete the shared 12-region location model across all sources and migrate existing saved choices
+- Expand category mappings and simplify category selection across source catalogues
+- Improve guidance for unsupported source filters
+- Add monthly salary display and separate regular-job salary filters when suitable data is available
+- Improve handling of long-running checks and reservation expiry
+- Add Telegram startup connection retries
+- Complete remaining multi-user, language, and error-path testing
+- Detect the initial language from Telegram while preserving manual overrides
 - Consider generating translations once through an API for additional languages
-- Add an admin announcement interface, separate opt-out, and shared delivery tracking
-- Add user-selectable timezones; preferred alert times are implemented
-- Monitor periodic scheduling and improve long-running check recovery
-- Complete multi-user testing and refine source mappings
-- Improve category selection across the different source catalogues
-- Add suitable regular-job sources, then enable Regular and Both job-type options
-- Investigate MojeDelo as the first regular-job source
-- Improve Telegram startup reliability with longer timeouts and connection retries
-- Simplify the categories
+- Add an admin announcement interface, separate announcement opt-out, and shared delivery tracking
+- Add user-selectable timezones
+- Add more regular-job sources
 
 ## Contributing
+
 Have a suggestion or spotted something broken? Feel free to open an issue or send a pull request.
