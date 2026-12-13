@@ -3,7 +3,7 @@ TRANSLATIONS = {
         "choose_language": "Choose your language:",
         "language_saved": "Language saved: English.",
         "welcome": (
-            "Welcome! Choose your filters and find student jobs.\n\n"
+            "Welcome! Choose your filters and find jobs.\n\n"
             "/jobs — search jobs\n"
             "/alerttime — choose your daily alert time\n"
             "/settings — view your filters\n"
@@ -26,8 +26,9 @@ TRANSLATIONS = {
             "Sources: {sources}\n"
             "Locations: {locations}\n"
             "Categories: {categories}\n"
-            "Minimum pay: €{min_pay}/hour\n"
-            "Maximum pay: €{max_pay}/hour"
+            "Student minimum net pay: €{min_pay}/hour\n"
+            "Student maximum net pay: €{max_pay}/hour\n"
+            "These pay limits apply only to student jobs."
         ),
         "jobs_searching": "Looking for jobs on your selected source/s...",
         "jobs_found": "Found {count} matching listings.",
@@ -83,7 +84,7 @@ TRANSLATIONS = {
         "resetfilters_usage": "Usage: /resetfilters",
         "resetfilters_saved": "Filters reset to defaults. Use /settings to view them.",
         "sources_choose": "Current sources: {sources}\nChoose your job sources:",
-        "sources_both": "Both sources",
+        "sources_both": "Both student sources",
         "sources_only": "{source} only",
         "sources_saved": "Saved sources: {sources}",
         "category_save": "Save selection",
@@ -108,12 +109,17 @@ TRANSLATIONS = {
             "Daily alert time saved: {time} ({timezone}). "
             "Delivery may occur after this time."
         ),
+        "sources_all": "All sources",
+        "sources_jobtype_mismatch": (
+            "Your selected sources do not support your chosen job type. "
+            "Update /source or /jobtype."
+        ),
     },
     "sl": {
         "choose_language": "Izberi jezik:",
         "language_saved": "Jezik je shranjen: slovenščina.",
         "welcome": (
-            "Dobrodošli! Izberite filtre in poiščite študentsko delo.\n\n"
+            "Dobrodošli! Izberite filtre in poiščite delo.\n\n"
             "/jobs — poiščite dela\n"
             "/alerttime — izberite čas dnevnih obvestil\n"
             "/settings — oglejte si filtre\n"
@@ -136,8 +142,9 @@ TRANSLATIONS = {
             "Viri: {sources}\n"
             "Lokacije: {locations}\n"
             "Kategorije: {categories}\n"
-            "Najnižja postavka: {min_pay} €/uro\n"
-            "Najvišja postavka: {max_pay} €/uro"
+            "Najnižja neto študentska postavka: {min_pay} €/uro\n"
+            "Najvišja neto študentska postavka: {max_pay} €/uro\n"
+            "Omejitve plačila veljajo samo za študentska dela."
         ),
         "jobs_searching": "Iščem dela v izbranih virih...",
         "jobs_found": "Najdenih ustreznih oglasov: {count}.",
@@ -199,7 +206,7 @@ TRANSLATIONS = {
         "resetfilters_usage": "Uporaba: /resetfilters",
         "resetfilters_saved": "Filtri so ponastavljeni na privzete vrednosti. Oglejte si jih z /settings.",
         "sources_choose": "Trenutni viri: {sources}\nIzberite vire oglasov:",
-        "sources_both": "Oba vira",
+        "sources_both": "Oba študentska vira",
         "sources_only": "Samo {source}",
         "sources_saved": "Shranjeni viri: {sources}",
         "category_save": "Shrani izbiro",
@@ -223,6 +230,11 @@ TRANSLATIONS = {
         "alerttime_saved": (
             "Čas dnevnih obvestil je shranjen: {time} ({timezone}). "
             "Obvestila lahko prispejo pozneje."
+        ),
+        "sources_all": "Vsi viri",
+        "sources_jobtype_mismatch": (
+            "Izbrani viri ne podpirajo izbrane vrste zaposlitve. "
+            "Spremeni izbiro z /source ali /jobtype."
         ),
     },
 }

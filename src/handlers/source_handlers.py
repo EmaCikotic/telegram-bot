@@ -12,11 +12,14 @@ SOURCE_CHOICES = {
     "both": ["studentski-servis", "mjob"],
     "studentski-servis": ["studentski-servis"],
     "mjob": ["mjob"],
+    "mojedelo": ["mojedelo"],
+    "all": ["studentski-servis", "mjob", "mojedelo"],
 }
 
 SOURCE_LABELS = {
     "studentski-servis": "e-Študentski Servis",
     "mjob": "Mjob",
+    "mojedelo": "MojeDelo",
 }
 
 
@@ -65,6 +68,18 @@ async def sources(update: Update, context: ContextTypes.DEFAULT_TYPE):
             InlineKeyboardButton(
                 text=translate(user_language, "sources_only").format(source="Mjob"),
                 callback_data="sources:mjob",
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text=translate(user_language, "sources_only").format(source="MojeDelo"),
+                callback_data="sources:mojedelo",
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text=translate(user_language, "sources_all"),
+                callback_data="sources:all",
             )
         ],
     ]

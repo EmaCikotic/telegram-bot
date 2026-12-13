@@ -64,6 +64,7 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
     source_labels = {
         "studentski-servis": "e-Študentski Servis",
         "mjob": "Mjob",
+        "mojedelo": "MojeDelo",
     }
 
     source_text = ", ".join(source_labels[source] for source in filters["sources"])

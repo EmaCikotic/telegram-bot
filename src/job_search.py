@@ -83,16 +83,35 @@ def search_mojedelo(filters):
     return [normalize_mojedelo_job(job) for job in jobs]
 
 
-async def search_job_sources(filters):
+def get_selected_searches(filters):
     selected_sources = filters.get("sources", ["studentski-servis", "mjob"])
+    job_types = filters.get("job_types", ["student"])
 
-    sources = []
+    available = [
+        ("studentski-servis", "student", search_studentski_servis),
+        ("mjob", "student", search_mjob),
+        ("mojedelo", "regular", search_mojedelo),
+    ]
 
-    if "studentski-servis" in selected_sources:
-        sources.append(("e-Studentski Servis", search_studentski_servis))
+    return [
+        (source, search)
+        for source, job_type, search in available
+        if source in selected_sources and job_type in job_types
+    ]
 
-    if "mjob" in selected_sources:
-        sources.append(("Mjob", search_mjob))
+
+async def search_job_sources(filters):
+    sources = get_selected_searches(filters)
+
+    if not sources:
+        return [], [{"key": "sources_jobtype_mismatch", "values": {}}]
+
+    source_labels = {
+        "studentski-servis": "e-Študentski Servis",
+        "mjob": "Mjob",
+        "mojedelo": "MojeDelo",
+    }
+
     results = await asyncio.gather(
         *(asyncio.to_thread(search, filters) for _, search in sources),
         return_exceptions=True,
@@ -100,21 +119,19 @@ async def search_job_sources(filters):
 
     adverts = []
     warnings = []
-    for (name, _), result in zip(sources, results):
+
+    for (source, _), result in zip(sources, results):
+        name = source_labels[source]
+
         if isinstance(result, Exception):
             logging.error("%s search failed: %s", name, result)
 
-            if name == "Mjob" and isinstance(result, ValueError):
+            if isinstance(result, ValueError):
                 key = "source_filters_unavailable"
             else:
                 key = "source_fetch_failed"
 
-            warnings.append(
-                {
-                    "key": key,
-                    "values": {"source": name},
-                }
-            )
+            warnings.append({"key": key, "values": {"source": name}})
             continue
 
         adverts.extend(result)

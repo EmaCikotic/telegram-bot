@@ -18,7 +18,10 @@ from handlers.job_type_handlers import jobtype, jobtype_callback
 from handlers.language_handlers import language, language_callback
 from handlers.schedule_handlers import alerttime
 from handlers.source_handlers import source_callback, sources
-from job_search import search_job_sources, search_mjob, search_studentski_servis
+from job_search import (
+    get_selected_searches,
+    search_job_sources,
+)
 from localization.translations import translate
 from scheduling import get_due_alert_date
 from storage.filter_storage import load_database_filters
@@ -29,7 +32,11 @@ from storage.history_storage import (
     save_sent_job,
 )
 from storage.language_storage import load_user_language
-from storage.schedule_storage import claim_daily_alert, complete_daily_alert
+from storage.schedule_storage import (
+    claim_daily_alert,
+    claim_daily_warning,
+    complete_daily_alert,
+)
 from storage.subscription_storage import load_active_subscriptions, set_alerts_enabled
 from storage.user_storage import register_user
 from telegram import Update
@@ -40,7 +47,6 @@ from telegram.ext import (
     CommandHandler,
     ContextTypes,
 )
-from storage.schedule_storage import claim_daily_warning
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +74,7 @@ def format_job(advert, user_language="en"):
     source_names = {
         "mjob": "Mjob",
         "studentski-servis": "e-Študentski Servis",
-        # more will be added
+        "mojedelo": "MojeDelo",
     }
     source = source_names.get(
         advert.get("source", "studentski-servis"),
@@ -162,17 +168,17 @@ async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     try:
         user_language = await asyncio.to_thread(load_user_language, user_id)
-
         filters = await asyncio.to_thread(load_database_filters, user_id)
 
-        selected_sources = filters.get("sources", ["studentski-servis", "mjob"])
+        sources = get_selected_searches(filters)
 
-        search_functions = {
-            "studentski-servis": search_studentski_servis,
-            "mjob": search_mjob,
-        }
+        if not sources:
+            await update.effective_message.reply_text(
+                translate(user_language, "sources_jobtype_mismatch")
+            )
+            return
 
-        for source in selected_sources:
+        for source, search in sources:
             initialized = await asyncio.to_thread(
                 is_source_initialized, user_id, source
             )
@@ -184,7 +190,7 @@ async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 translate(user_language, "subscription_preparing").format(source=source)
             )
 
-            adverts = await asyncio.to_thread(search_functions[source], filters)
+            adverts = await asyncio.to_thread(search, filters)
 
             await asyncio.to_thread(
                 initialize_source_history,
@@ -289,18 +295,10 @@ async def send_jobs_to_user(bot, user_id, chat_id, alert_date, claim_token):
     filters = await asyncio.to_thread(load_database_filters, user_id)
     user_language = await asyncio.to_thread(load_user_language, user_id)
 
-    selected_sources = filters.get("sources", ["studentski-servis", "mjob"])
-
-    sources = []
-
-    if "studentski-servis" in selected_sources:
-        sources.append(("studentski-servis", search_studentski_servis))
-
-    if "mjob" in selected_sources:
-        sources.append(("mjob", search_mjob))
+    sources = get_selected_searches(filters)
 
     unseen_count = 0
-    had_problem = False
+    had_problem = not sources
     baseline_created = False
 
     for source, search in sources:
@@ -363,16 +361,22 @@ async def send_jobs_to_user(bot, user_id, chat_id, alert_date, claim_token):
             chat_id=chat_id,
             text=translate(user_language, "alerts_history_ready"),
         )
-        
+
     if had_problem:
         should_warn = await asyncio.to_thread(
             claim_daily_warning, user_id, alert_date, claim_token
         )
+
         if should_warn:
+            warning_key = (
+                "alerts_problem" if sources else "sources_jobtype_mismatch"
+            )
+
             await bot.send_message(
                 chat_id=chat_id,
-                text=translate(user_language, "alerts_problem"),
+                text=translate(user_language, warning_key),
             )
+
     elif unseen_count == 0 and not baseline_created:
         await bot.send_message(
             chat_id=chat_id,
@@ -421,7 +425,7 @@ def main():
     app.add_handler(
         CallbackQueryHandler(
             source_callback,
-            pattern=r"^sources:(both|studentski-servis|mjob)$",
+            pattern=r"^sources:(both|studentski-servis|mjob|mojedelo|all)$",
         )
     )
     app.add_handler(CommandHandler("language", language))
