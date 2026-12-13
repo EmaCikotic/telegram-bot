@@ -1,3 +1,5 @@
+from sources.studentski.locations import location_options as legacy_location_options
+
 # Translate shared region names into MojeDelo's region IDs.
 REGION_MAP = {
     "gorenjska": "9c7bb46c-13fd-47de-b0ec-40f14b4cf391",
@@ -17,15 +19,24 @@ REGION_MAP = {
 
 def build_mojedelo_location_params(regions):
     if not regions:
-        return {}  # No location restriction.
+        return {}
 
-    unsupported = [region for region in regions if region not in REGION_MAP]
+    selected = set(regions)
+
+    # Recognize location choices saved by the existing bot
+    for name, saved_regions in legacy_location_options.items():
+        if selected == set(saved_regions):
+            selected = {name}
+            break
+
+    unsupported = selected - REGION_MAP.keys()
 
     if unsupported:
         raise ValueError(
-            f"MojeDelo location mapping unavailable for: {', '.join(unsupported)}"
+            "MojeDelo location mapping unavailable for: "
+            + ", ".join(sorted(unsupported))
         )
 
-    region_ids = sorted({REGION_MAP[region] for region in regions})
+    region_ids = sorted({REGION_MAP[region] for region in selected})
 
     return {"regionIds": ",".join(region_ids)}

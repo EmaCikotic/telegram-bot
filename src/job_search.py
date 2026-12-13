@@ -15,7 +15,14 @@ from sources.mjob.mjob_scraper import (
     matches_mjob_pay,
     normalize_mjob_job,
 )
+
 from sources.studentski.scraper import build_search_url, fetch_student_jobs
+from sources.mojedelo.mojedelo_categories import get_mojedelo_category_ids
+from sources.mojedelo.mojedelo_locations import build_mojedelo_location_params
+from sources.mojedelo.mojedelo_scraper import (
+    fetch_mojedelo_jobs,
+    normalize_mojedelo_job,
+)
 
 
 # safe guard
@@ -61,12 +68,22 @@ def search_mjob(filters):
     ]
 
 
-async def search_job_sources(filters):
-    """Return (adverts, warnings), retaining results if one source fails.
+def search_mojedelo(filters):
+    if "regular" not in filters.get("job_types", ["student"]):
+        raise ValueError("Select regular jobs to search MojeDelo.")
 
-    This performs searches only: no messages or history changes.
-    Both requests run in threads so Telegram's event loop stays responsive.
-    """
+    category_ids = get_mojedelo_category_ids(filters["categories"])
+    location_params = build_mojedelo_location_params(filters["regions"])
+
+    jobs = fetch_mojedelo_jobs(
+        category_ids,
+        location_params=location_params,
+    )
+
+    return [normalize_mojedelo_job(job) for job in jobs]
+
+
+async def search_job_sources(filters):
     selected_sources = filters.get("sources", ["studentski-servis", "mjob"])
 
     sources = []
