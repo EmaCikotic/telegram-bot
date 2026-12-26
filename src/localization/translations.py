@@ -31,6 +31,7 @@ TRANSLATIONS = {
         ),
         "welcome": (
             "Welcome! Choose your filters and find jobs.\n\n"
+            "/help — how to use the bot\n"
             "/jobs — search jobs\n"
             "/alerttime — choose your daily alert time\n"
             "/settings — view your filters\n"
@@ -149,6 +150,7 @@ TRANSLATIONS = {
         "language_saved": "Jezik je shranjen: slovenščina.",
         "help": (
             "Kako uporabljati bota\n\n"
+            "/help — navodila za uporabo bota\n"
             "/jobtype — izberi študentska dela, redne zaposlitve ali oboje.\n"
             "/source — izberi vire oglasov. e-Študentski Servis in Mjob "
             "ponujata študentska dela, MojeDelo pa redne zaposlitve. "
