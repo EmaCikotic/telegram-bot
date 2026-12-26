@@ -398,7 +398,7 @@ def main():
 
     # basic commands
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler, ("help", help_command))
+    app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("jobs", jobs))
     app.add_handler(CommandHandler("subscribe", subscribe))
     app.add_handler(CommandHandler("unsubscribe", unsubscribe))
