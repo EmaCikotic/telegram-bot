@@ -318,7 +318,7 @@ Mjob retries temporary connection failures, timeouts, and HTTP 500/502/503/504 r
 
 A failed daily check can claim one Telegram failure warning per user and local date. Later retries continue in the background. The claim is recorded before the warning is sent, so a failed warning delivery can consume that day's warning attempt. An incompatible source/job-type selection uses the same warning limit.
 
-The daily runner allows 20 seconds to connect to Telegram and a 30-second read timeout. Startup connection retries are still planned. Per-user failures are logged and can leave the workflow marked successful, so inspect the logs when investigating missing alerts.
+The daily runner allows 20 seconds to connect to Telegram and a 30-second read timeout. Telegram startup retries network failures up to three times, waiting 2 seconds and then 4 seconds between attempts. Per-user failures are logged and can leave the workflow marked successful, so inspect the logs when investigating missing alerts.
 
 **The first scheduled MojeDelo check on the hosted setup still needs confirmation.** Hosted `/jobs` delivery and `/subscribe` history setup have been tested.
 
@@ -395,11 +395,12 @@ Verified:
 - Simulated Mjob request retries, exhausted retries, and preserved 404 handling
 - Simulated daily warning suppression across retries
 - Mocked `/help` responses in English and Slovenian, including the registration guard
+- Automatic scheduled MojeDelo alerts delivered successfully
+- Mocked Telegram startup retries, exhausted retries, and immediate failure for invalid requests or tokens
 
 
 Still to verify:
 
-- First scheduled MojeDelo delivery or no-new-jobs confirmation on the hosted setup
 - New MojeDelo listing delivery after its initial history has been recorded
 - Complete first-time subscription setup with a second person
 - Separate job history between users
@@ -414,13 +415,11 @@ Still to verify:
 
 ## Planned
 
-- Confirm scheduled MojeDelo delivery and monitor retries
 - Complete the shared 12-region location model across all sources and migrate existing saved choices
 - Expand category mappings and simplify category selection across source catalogues
 - Improve guidance for unsupported source filters
 - Add monthly salary display and separate regular-job salary filters when suitable data is available
 - Improve handling of long-running checks and reservation expiry
-- Add Telegram startup connection retries
 - Complete remaining multi-user, language, and error-path testing
 - Detect the initial language from Telegram while preserving manual overrides
 - Consider generating translations once through an API for additional languages
