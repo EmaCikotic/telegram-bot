@@ -7,31 +7,26 @@ from storage.database import get_database
 from telegram import Bot
 from telegram.error import TelegramError
 
-ANNOUNCEMENT_ID = "mojedelo-launch"
+ANNOUNCEMENT_ID = "help-and-shared-regions"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DELIVERY_FILE = PROJECT_ROOT / "data" / "announcement-history.json"
 
-ANNOUNCEMENT_ID = "mojedelo-launch"
-
 MESSAGES = {
     "en": (
-        "Regular jobs have joined the chat 😎\n\n"
-        "You can now find jobs from MojeDelo alongside "
-        "e-Študentski Servis and Mjob!\n\n"
-        "🌐 /source — choose MojeDelo or All sources\n"
-        "💼 /jobtype — choose Regular jobs or Student and regular jobs\n\n"
-        "Use /jobs to explore, or /subscribe for daily alerts.\n\n"
-        "Your next job might be one command away. 💅"
+        "Hey! A couple of updates 🙂\n\n"
+        "You can now use /help for instructions on filters, "
+        "job sources and daily alerts.\n\n"
+        "I also updated /location with 12 Slovenian regions "
+        "shared across all three job sites. Your saved location "
+        "hasn’t changed — use /location if you’d like to pick a new one."
     ),
     "sl": (
-        "Redne zaposlitve so se pridružile klepetu 😎\n\n"
-        "Zdaj lahko poleg e-Študentskega Servisa in Mjoba "
-        "iščeš tudi oglase z MojeDelo!\n\n"
-        "🌐 /source — izberi MojeDelo ali Vsi viri\n"
-        "💼 /jobtype — izberi Redne zaposlitve ali "
-        "Študentska dela in redne zaposlitve\n\n"
-        "Uporabi /jobs za iskanje ali /subscribe za dnevna obvestila.\n\n"
-        "Mogoče te od naslednjega šihta loči samo en ukaz. 💅"
+        "Hej! Dve novosti 🙂\n\n"
+        "Z ukazom /help zdaj najdeš navodila za filtre, "
+        "vire oglasov in dnevna obvestila.\n\n"
+        "Posodobila sem tudi /location: zdaj lahko izbiraš med "
+        "12 slovenskimi regijami za vse tri vire. Tvoja shranjena "
+        "lokacija ostaja enaka — če jo želiš spremeniti, odpri /location."
     ),
 }
 
