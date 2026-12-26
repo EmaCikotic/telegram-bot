@@ -1,7 +1,9 @@
+from location_catalogue import REGION_LABELS
 from sources.studentski.locations import location_options
 
 mjob_location_options = {
     "all": {},
+    "jugovzhodna": {"workPlaceIds": "530,53,707"}, #Dolenjska, Bela Krajina, Kočevsko Ribniška
     "ljubljana": {"workPlaceIds": "13"},
     "osrednjeslovenska": {
         "cityIds": "14,16,19,20,21,22,23,24,26,27,28,29,30,31,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,55,56,57,58,59,60,61,62,63,64,65,66,67,68,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,101,102,103,105,106,107,110,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,136,137,138,139,140,141,736,737,738,739,740,741,743,744,750,751,752,753,754,755,756,757"
@@ -42,11 +44,24 @@ mjob_location_options = {
 
 
 def build_mjob_location_params(regions):
-    """Translate a complete saved location choice; reject unknown combinations."""
     if not regions:
         return {}
 
     selected = set(regions)
+
+    # Convert ashared region into Mjob's location filters
+    if len(selected) == 1:
+        region = next(iter(selected))
+
+        if region in REGION_LABELS:
+            params = mjob_location_options.get(region)
+
+            if params is None:
+                raise ValueError(f"Mjob location mapping unavailable for: {region}")
+
+            return params.copy()
+
+    # Preserve choices saved using the previous location format
     for name, saved_regions in location_options.items():
         if selected == set(saved_regions):
             return mjob_location_options[name].copy()
