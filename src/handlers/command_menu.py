@@ -3,6 +3,7 @@ from telegram import BotCommand, BotCommandScopeChat, MenuButtonCommands
 COMMAND_DESCRIPTIONS = {
     "en": {
         "start": "Welcome and instructions",
+        "help": "How to use the bot",
         "alerttime": "Choose your daily alert time",
         "jobs": "Find matching jobs",
         "settings": "View your filters",
@@ -19,6 +20,7 @@ COMMAND_DESCRIPTIONS = {
     },
     "sl": {
         "start": "Dobrodošlica in navodila",
+        "help": "Navodila za uporabo bota",
         "alerttime": "Izberite čas dnevnih obvestil",
         "jobs": "Poiščite ustrezna dela",
         "settings": "Oglejte si filtre",
