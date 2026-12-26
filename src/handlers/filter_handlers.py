@@ -5,6 +5,7 @@ import math
 from access import require_registered_user
 from job_search import get_selected_searches
 from localization.translations import translate
+from location_catalogue import REGION_LABELS
 from sources.studentski.categories import category_groups
 from sources.studentski.locations import location_options
 from sources.studentski.scraper import default_filters
@@ -43,7 +44,9 @@ async def settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
     display_names = []
 
     location_text = (
-        ", ".join(regions) if regions else translate(user_language, "all_locations")
+        ", ".join(REGION_LABELS.get(region, region) for region in regions)
+        if regions
+        else translate(user_language, "all_locations")
     )
 
     for code in filters["categories"]:
@@ -199,40 +202,52 @@ async def location(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await require_registered_user(update):
         return
 
+    user_id = update.effective_user.id
+
     user_language = await asyncio.to_thread(
-        load_user_language, update.effective_user.id
+        load_user_language,
+        user_id,
     )
 
-    choices = ", ".join(location_options)
+    choices = ", ".join(["all", *REGION_LABELS])
 
     if len(context.args) != 1:
-        await update.message.reply_text(
+        await update.effective_message.reply_text(
             translate(user_language, "location_usage").format(choices=choices)
         )
         return
 
     choice = context.args[0].lower()
 
-    if choice not in location_options:
-        await update.message.reply_text(
+    if choice != "all" and choice not in REGION_LABELS:
+        await update.effective_message.reply_text(
             translate(user_language, "location_unknown").format(choices=choices)
         )
         return
 
     filters = await asyncio.to_thread(
         load_database_filters,
-        update.effective_user.id,
+        user_id,
     )
-    filters["regions"] = location_options[choice].copy()
+
+    # Store a shared region code
+    # Each source converts it separately
+    filters["regions"] = [] if choice == "all" else [choice]
 
     await asyncio.to_thread(
         save_database_filters,
-        update.effective_user.id,
+        user_id,
         filters,
     )
 
-    await update.message.reply_text(
-        translate(user_language, "location_saved").format(area=choice)
+    area = (
+        translate(user_language, "all_locations")
+        if choice == "all"
+        else REGION_LABELS[choice]
+    )
+
+    await update.effective_message.reply_text(
+        translate(user_language, "location_saved").format(area=area)
     )
 
 
