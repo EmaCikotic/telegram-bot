@@ -1,3 +1,4 @@
+from location_catalogue import REGION_LABELS
 from sources.studentski.locations import location_options as legacy_location_options
 
 # Translate shared region names into MojeDelo's region IDs.
@@ -23,13 +24,18 @@ def build_mojedelo_location_params(regions):
 
     selected = set(regions)
 
-    # Recognize location choices saved by the existing bot
+    # Recognize existing saved location choices
     for name, saved_regions in legacy_location_options.items():
         if selected == set(saved_regions):
             selected = {name}
             break
 
-    unsupported = selected - REGION_MAP.keys()
+    # Accept only shared regions with an available MojeDelo mapping
+    unsupported = {
+        region
+        for region in selected
+        if region not in REGION_LABELS or region not in REGION_MAP
+    }
 
     if unsupported:
         raise ValueError(
