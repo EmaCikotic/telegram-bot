@@ -2,6 +2,33 @@ TRANSLATIONS = {
     "en": {
         "choose_language": "Choose your language:",
         "language_saved": "Language saved: English.",
+        "help": (
+            "How to use the bot\n\n"
+            "/jobtype — choose student jobs, regular jobs, or both.\n"
+            "/source — choose where to search. e-Študentski Servis "
+            "and Mjob provide student jobs; MojeDelo provides regular jobs. "
+            "A source is active when it matches your chosen job types.\n\n"
+            "/categories — choose job categories and save your selection.\n"
+            "/location — choose an area.\n"
+            "/minpay and /maxpay — set net hourly pay limits "
+            "for student jobs on e-Študentski Servis and Mjob.\n"
+            "/settings — check your current settings and active sources.\n"
+            "/jobs — search using your saved filters.\n\n"
+            "Daily alerts\n"
+            "/alerttime 9:00 — set your daily alert time to 09:00 "
+            "in the timezone shown in /settings.\n"
+            "/subscribe — enable daily alerts. The first setup records "
+            "existing listings so you receive new ones afterward.\n"
+            "Checks run every 15 minutes, so delivery may be later "
+            "than your chosen time. A completed daily check is not "
+            "repeated just because you change the time.\n"
+            "/unsubscribe — pause daily alerts.\n\n"
+            "/language — change language.\n"
+            "/resetfilters — restore default search filters. "
+            "Your alert time stays unchanged.\n"
+            "/start — show the welcome message.\n"
+            "/help — show these instructions."
+        ),
         "welcome": (
             "Welcome! Choose your filters and find jobs.\n\n"
             "/jobs — search jobs\n"
@@ -120,6 +147,33 @@ TRANSLATIONS = {
     "sl": {
         "choose_language": "Izberi jezik:",
         "language_saved": "Jezik je shranjen: slovenščina.",
+        "help": (
+            "Kako uporabljati bota\n\n"
+            "/jobtype — izberi študentska dela, redne zaposlitve ali oboje.\n"
+            "/source — izberi vire oglasov. e-Študentski Servis in Mjob "
+            "ponujata študentska dela, MojeDelo pa redne zaposlitve. "
+            "Vir je aktiven, ko ustreza izbranim vrstam dela.\n\n"
+            "/categories — izberi kategorije dela in shrani izbiro.\n"
+            "/location — izberi območje.\n"
+            "/minpay in /maxpay — nastavi omejitve neto urne postavke "
+            "za študentska dela na e-Študentskem Servisu in Mjob.\n"
+            "/settings — preveri nastavitve in aktivne vire.\n"
+            "/jobs — poišči oglase s shranjenimi filtri.\n\n"
+            "Dnevna obvestila\n"
+            "/alerttime 9:00 — nastavi čas obvestil na 09:00 "
+            "v časovnem pasu, prikazanem v /settings.\n"
+            "/subscribe — vklopi dnevna obvestila. Ob prvi nastavitvi "
+            "bot zabeleži obstoječe oglase, nato pošilja nove.\n"
+            "Preverjanje poteka vsakih 15 minut, zato lahko obvestilo "
+            "prispe po izbrani uri. Če je dnevno preverjanje že zaključeno, "
+            "ga sprememba ure ne sproži ponovno.\n"
+            "/unsubscribe — ustavi dnevna obvestila.\n\n"
+            "/language — spremeni jezik.\n"
+            "/resetfilters — obnovi privzete filtre iskanja. "
+            "Čas obvestil ostane nespremenjen.\n"
+            "/start — prikaži pozdravno sporočilo.\n"
+            "/help — prikaži ta navodila."
+        ),
         "welcome": (
             "Dobrodošli! Izberite filtre in poiščite delo.\n\n"
             "/jobs — poiščite dela\n"

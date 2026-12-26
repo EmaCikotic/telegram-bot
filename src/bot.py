@@ -14,6 +14,7 @@ from handlers.category_handlers import (
 )
 from handlers.command_menu import update_command_menu
 from handlers.filter_handlers import location, maxpay, minpay, resetfilters, settings
+from handlers.help_handlers import help_command
 from handlers.job_type_handlers import jobtype, jobtype_callback
 from handlers.language_handlers import language, language_callback
 from handlers.schedule_handlers import alerttime
@@ -397,6 +398,7 @@ def main():
 
     # basic commands
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler, ("help", help_command))
     app.add_handler(CommandHandler("jobs", jobs))
     app.add_handler(CommandHandler("subscribe", subscribe))
     app.add_handler(CommandHandler("unsubscribe", unsubscribe))
