@@ -28,8 +28,8 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob, 
 - `/settings` — show current filters
 - `/minpay 10` — set minimum student net hourly pay
 - `/maxpay 20` — set maximum student net hourly pay
-- `/location obalno-kraska` — choose a region
-- `/location obala` — choose the coastal area on the student sources
+- `/location` — list the 12 Slovenian regions
+- `/location obalno-kraska` — select a region
 - `/location all` — search all locations
 - `/categories` — select multiple categories or subcategories
 - `/resetfilters` — restore defaults
@@ -83,7 +83,7 @@ The sources use different category catalogues and geographic boundaries. Mjob an
 - Category and location matches are approximate.
 - Unsupported filter selections produce a warning for the affected source, while other successful source results are retained.
 - Mjob supports curated subcategory mappings. Unsupported individual categories produce a warning, and whole groups include their mapped Mjob subcategories.
-- Mjob's town-based location filters can miss adverts labelled only with a broad region.
+- Some Mjob region mappings use town IDs and can miss adverts labelled only with a broad region.
 - Mjob pay ranges match when they overlap the selected student pay range.
 - Student listings with unspecified pay are retained.
 - The same vacancy published on multiple websites may appear more than once. History is tracked separately for each user, source, and job ID.
@@ -101,7 +101,11 @@ MojeDelo currently supports eight whole category groups, using broad mappings.
 
 Selecting a whole supported group includes its saved child codes. Individual subcategories and the other seven groups produce an unsupported-filter warning. MojeDelo's broader categories can include roles beyond the corresponding student-job label.
 
-MojeDelo has IDs for all 12 Slovenian regions. Its adapter accepts shared region names and recognized existing saved choices for supported broad regions. The current `/location` command still uses the original saved location choices. The saved **Obala**, **Ljubljana**, and **Dolenjska** choices are unsupported for MojeDelo. Use a supported broad region or `/location all`. Moving all sources and existing users to the shared region catalogue remains planned.
+The `/location` command uses a shared catalogue of 12 Slovenian regions. Each source converts the saved region code into its own search filters. `/settings` displays the readable region name.
+
+Regional coverage is approximate because the websites use different geographic groupings. Jugovzhodna Slovenija maps to Dolenjska on e-Študentski Servis, to Dolenjska, Bela krajina, and Kočevsko Ribniška on Mjob, and to MojeDelo's Jugovzhodna region ID.
+
+Existing saved locations are preserved until the user chooses a new region. Older narrow choices such as Obala and Ljubljana remain supported by the student-source adapters but are unsupported by MojeDelo. Users can select a shared region or `/location all` to use compatible filters across all three sources.
 
 MojeDelo applies its own region tags, so results may show remote work, several locations, or a displayed town outside the chosen region. The scraper paginates results, deduplicates job IDs, and builds public advert links from the title and ID. Additional link edge cases still need checking.
 
@@ -143,10 +147,12 @@ telegram-bot/
 ├── data/                         # Legacy files and announcement delivery log; ignored by Git
 ├── src/
 │   ├── bot.py                    # Startup, commands, and job sending
-│   ├── daily_jobs.py             # Standalone daily runner
+│   ├── daily_jobs.py             # Standalone daily runner with startup retries
 │   ├── access.py                 # Registration and private-chat checks
 │   ├── job_search.py             # Searches selected sources
+│   ├── location_catalogue.py     # Shared Slovenian region names
 │   ├── scheduling.py             # Timezone-aware due-date calculation
+│   ├── webhook_server.py         # Telegram webhook and health endpoint
 │   ├── handlers/
 │   │   ├── category_handlers.py
 │   │   ├── command_menu.py
@@ -185,23 +191,27 @@ telegram-bot/
 │   │   ├── extract_categories.py
 │   │   ├── migrate_filters.py
 │   │   └── migrate_history.py
-│   └── tests/                    # Manual connection, search, and language checks
+│   └── tests/                    # Local checks, mocked tests, and manual integration checks
 │       ├── test_alert_time.py
 │       ├── test_scheduling.py
 │       ├── test_scheduled_alerts.py
 │       ├── test_category_selection.py
+│       ├── test_daily_jobs.py
 │       ├── test_database.py
 │       ├── test_help.py
 │       ├── test_job_search_mjob.py
 │       ├── test_job_types.py
 │       ├── test_language.py
+│       ├── test_location_handlers.py
+│       ├── test_mjob_locations.py
+│       ├── test_mojedelo_locations.py
+│       ├── test_studentski_locations.py
 │       └── test_translations.py
 ├── .env                          # Local credentials; ignored by Git
 ├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
-
 ## Setup
 
 Install dependencies:
@@ -276,6 +286,8 @@ The free service sleeps after inactivity, so the first reply may be delayed whil
 
 Your computer does not need to remain on.
 
+The server exposes a public GET `/health` endpoint that returns `OK`. A separate cron-job.org job visits it every 10 minutes to help prevent idle sleep. This check does not query Supabase, fetch listings, or trigger the daily-alert workflow. Free-service limits and restarts still apply.
+
 ## Daily alerts
 
 cron-job.org triggers the GitHub Actions workflow **every 15 minutes**, at minutes **00, 15, 30, and 45**. Each run checks who is due; it does not send every subscriber a message every 15 minutes.
@@ -320,7 +332,6 @@ A failed daily check can claim one Telegram failure warning per user and local d
 
 The daily runner allows 20 seconds to connect to Telegram and a 30-second read timeout. Telegram startup retries network failures up to three times, waiting 2 seconds and then 4 seconds between attempts. Per-user failures are logged and can leave the workflow marked successful, so inspect the logs when investigating missing alerts.
 
-**The first scheduled MojeDelo check on the hosted setup still needs confirmation.** Hosted `/jobs` delivery and `/subscribe` history setup have been tested.
 
 Configure these repository secrets:
 
@@ -397,6 +408,9 @@ Verified:
 - Mocked `/help` responses in English and Slovenian, including the registration guard
 - Automatic scheduled MojeDelo alerts delivered successfully
 - Mocked Telegram startup retries, exhausted retries, and immediate failure for invalid requests or tokens
+- Local checks for shared region conversion across all three sources and compatibility with supported legacy selections
+- Mocked `/location` and location display in `/settings`, including English, Slovenian, invalid input, and access checks
+- Hosted `/location`, `/settings`, and `/jobs` after switching to shared region choices
 
 
 Still to verify:
@@ -415,7 +429,7 @@ Still to verify:
 
 ## Planned
 
-- Complete the shared 12-region location model across all sources and migrate existing saved choices
+- Review geographic coverage of region mappings and guide users with unsupported legacy location choices
 - Expand category mappings and simplify category selection across source catalogues
 - Improve guidance for unsupported source filters
 - Add monthly salary display and separate regular-job salary filters when suitable data is available
