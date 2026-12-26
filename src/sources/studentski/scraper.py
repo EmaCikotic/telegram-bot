@@ -2,6 +2,7 @@ from urllib.parse import parse_qs, urlencode, urljoin, urlsplit, urlunsplit
 
 import requests
 from bs4 import BeautifulSoup
+from sources.studentski.locations import build_studentski_regions
 
 base_url = "https://www.studentski-servis.com/studenti/prosta-dela"
 # url = "https://www.studentski-servis.com/studenti/prosta-dela?isci=1&dm1s=1&skD[]=004&skD[]=A832&skD[]=A210&skD[]=A055&skD[]=A078&skD[]=A090&skD[]=A095&hourlyratefrom=7.73&hourlyrateto=31&hourly_rate=7.73%3B31"
@@ -32,7 +33,7 @@ def build_search_url(filters):
         "isci": 1,
         "dm1s": 1,
         "skD[]": filters["categories"],
-        "regija[]": filters["regions"],
+        "regija[]": build_studentski_regions(filters["regions"]),
         "hourlyratefrom": filters["min_pay"],
         "hourlyrateto": filters["max_pay"],
         "hourly_rate": f"{filters['min_pay']};{filters['max_pay']}",

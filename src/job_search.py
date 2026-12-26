@@ -1,5 +1,3 @@
-"""Search both student-job sources using one user's saved filters."""
-
 import asyncio
 import logging
 from urllib.parse import parse_qs, urlsplit
@@ -15,14 +13,13 @@ from sources.mjob.mjob_scraper import (
     matches_mjob_pay,
     normalize_mjob_job,
 )
-
-from sources.studentski.scraper import build_search_url, fetch_student_jobs
 from sources.mojedelo.mojedelo_categories import get_mojedelo_category_ids
 from sources.mojedelo.mojedelo_locations import build_mojedelo_location_params
 from sources.mojedelo.mojedelo_scraper import (
     fetch_mojedelo_jobs,
     normalize_mojedelo_job,
 )
+from sources.studentski.scraper import build_search_url, fetch_student_jobs
 
 
 # safe guard
