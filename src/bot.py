@@ -47,6 +47,7 @@ from telegram.ext import (
     CommandHandler,
     ContextTypes,
 )
+from webhook_server import run_webhook_with_health
 
 logger = logging.getLogger(__name__)
 
@@ -368,9 +369,7 @@ async def send_jobs_to_user(bot, user_id, chat_id, alert_date, claim_token):
         )
 
         if should_warn:
-            warning_key = (
-                "alerts_problem" if sources else "sources_jobtype_mismatch"
-            )
+            warning_key = "alerts_problem" if sources else "sources_jobtype_mismatch"
 
             await bot.send_message(
                 chat_id=chat_id,
@@ -467,12 +466,13 @@ def main():
         if not webhook_secret:
             raise SystemExit("Missing WEBHOOK_SECRET.")
 
-        app.run_webhook(
-            listen="0.0.0.0",
-            port=int(os.getenv("PORT", "10000")),
-            url_path="telegram",
-            webhook_url=f"{webhook_url.rstrip('/')}/telegram",
-            secret_token=webhook_secret,
+        asyncio.run(
+            run_webhook_with_health(
+                telegram_app=app,
+                public_url=webhook_url,
+                secret=webhook_secret,
+                port=int(os.getenv("PORT", "10000")),
+            )
         )
     else:
         print("Bot is listening. Send /start in Telegram.")
