@@ -5,6 +5,7 @@ A Python Telegram bot that finds student jobs on e-Študentski Servis and Mjob, 
 ## Features
 
 - `/start` — register and create default filters
+- `/help` — show instructions in English or Slovenian
 - `/jobs` — search selected job sources using saved filters
 - `/subscribe` — enable daily alerts
 - `/unsubscribe` — pause alerts without losing history
@@ -108,6 +109,8 @@ MojeDelo applies its own region tags, so results may show remote work, several l
 
 Open the bot in a private Telegram chat and send `/start`.
 
+Use `/help` for guidance on job types, sources, filters, and daily alerts. Help follows your saved language and is available from the command menu and welcome message.
+
 Choose your language with `/language`, your websites with `/source`, and your job types with `/jobtype`. Set your filters, then use `/jobs` for an immediate search or `/subscribe` for daily alerts.
 
 To try regular jobs, choose **MojeDelo only** in `/source` and **Regular jobs** in `/jobtype`. Start with `/location all` and the whole **računalništvo in programiranje** category. To include the student sources as well, choose **All sources** and **Student and regular jobs**.
@@ -145,9 +148,10 @@ telegram-bot/
 │   ├── job_search.py             # Searches selected sources
 │   ├── scheduling.py             # Timezone-aware due-date calculation
 │   ├── handlers/
-│   │   ├── command_menu.py
 │   │   ├── category_handlers.py
+│   │   ├── command_menu.py
 │   │   ├── filter_handlers.py
+│   │   ├── help_handlers.py
 │   │   ├── job_type_handlers.py
 │   │   ├── language_handlers.py
 │   │   ├── schedule_handlers.py
@@ -187,6 +191,7 @@ telegram-bot/
 │       ├── test_scheduled_alerts.py
 │       ├── test_category_selection.py
 │       ├── test_database.py
+│       ├── test_help.py
 │       ├── test_job_search_mjob.py
 │       ├── test_job_types.py
 │       ├── test_language.py
@@ -389,6 +394,8 @@ Verified:
 - Database reservation checks for duplicate claims and completed checks
 - Simulated Mjob request retries, exhausted retries, and preserved 404 handling
 - Simulated daily warning suppression across retries
+- Mocked `/help` responses in English and Slovenian, including the registration guard
+
 
 Still to verify:
 
