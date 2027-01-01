@@ -7,27 +7,13 @@ from storage.database import get_database
 from telegram import Bot
 from telegram.error import TelegramError
 
-ANNOUNCEMENT_ID = "help-and-shared-regions"
+ANNOUNCEMENT_ID = "happy_new_year"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DELIVERY_FILE = PROJECT_ROOT / "data" / "announcement-history.json"
 
 MESSAGES = {
-    "en": (
-        "Hey! A couple of updates 🙂\n\n"
-        "You can now use /help for instructions on filters, "
-        "job sources and daily alerts.\n\n"
-        "I also updated /location with 12 Slovenian regions "
-        "shared across all three job sites. Your saved location "
-        "hasn’t changed — use /location if you’d like to pick a new one."
-    ),
-    "sl": (
-        "Hej! Dve novosti 🙂\n\n"
-        "Z ukazom /help zdaj najdeš navodila za filtre, "
-        "vire oglasov in dnevna obvestila.\n\n"
-        "Posodobila sem tudi /location: zdaj lahko izbiraš med "
-        "12 slovenskimi regijami za vse tri vire. Tvoja shranjena "
-        "lokacija ostaja enaka — če jo želiš spremeniti, odpri /location."
-    ),
+    "en": ("Happy new year sexy!"),
+    "sl": ("Happy new year sexy!"),
 }
 
 
@@ -143,7 +129,7 @@ if __name__ == "__main__":
     # Push-Location .\src
     # python -m scripts.announce_update
     # Pop-Location
-    # asyncio.run(send_test_announcements())
+    #asyncio.run(send_test_announcements())
 
     # send to users:
     # Push-Location .\src
